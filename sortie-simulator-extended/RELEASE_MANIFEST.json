@@ -3,7 +3,7 @@
   "version": "v0.9.0-beta.1",
   "channel": "hosted-beta",
   "status": "READY_TO_DEPLOY",
-  "sourceCommit": "d94d708d50f226a2080c98a44fce232f74e739bd",
+  "sourceCommit": "6f88b4e013d3a086949d98c53a556e6a31ee2b24",
   "sourceClean": true,
   "master": "e8e29f78da73ece7b5021d48ddcc279885c97309269308522660bc1ae3089832",
   "features": {
@@ -14,8 +14,8 @@
     "localShare": true,
     "localMigration": true
   },
-  "contentSha256": "ea9906b6274aca3c43bb7c9694bccb95c0ed5b6266e071d721ad20c7e6185909",
-  "bytes": 10779461,
+  "contentSha256": "5a998081fb520ec48c504487fb8cace6a97c157e61dfc21134c182168e366a0a",
+  "bytes": 10780463,
   "files": [
     {
       "path": ".gitattributes",
@@ -10803,19 +10803,19 @@
     },
     {
       "path": "assets/maps/nodeN.png",
-      "bytes": 177,
-      "sha256": "4f490340eeffd2c8fffd813b3d48102d688b76efedff4e5cc15e30686fa9c940",
-      "inputSha256": null,
-      "rights": "ORIGINAL-PLACEHOLDER",
-      "origin": "generated"
+      "bytes": 704,
+      "sha256": "3f492d0367c8bbf62e46a80d82494d3b26306d58bb49469ed7c7cfd0a13726b3",
+      "inputSha256": "3f492d0367c8bbf62e46a80d82494d3b26306d58bb49469ed7c7cfd0a13726b3",
+      "rights": "APP-ORIGINAL-GRAPHIC",
+      "origin": "phase4-source"
     },
     {
       "path": "assets/maps/nodeR.png",
-      "bytes": 177,
-      "sha256": "4f490340eeffd2c8fffd813b3d48102d688b76efedff4e5cc15e30686fa9c940",
-      "inputSha256": null,
-      "rights": "ORIGINAL-PLACEHOLDER",
-      "origin": "generated"
+      "bytes": 495,
+      "sha256": "d69a959a562fdfa71b848b10ad6821883b2d0493cb575a3bf3f3d53154d24a1e",
+      "inputSha256": "d69a959a562fdfa71b848b10ad6821883b2d0493cb575a3bf3f3d53154d24a1e",
+      "rights": "APP-ORIGINAL-GRAPHIC",
+      "origin": "phase4-source"
     },
     {
       "path": "assets/maps/nodeRaid.png",
@@ -11051,11 +11051,11 @@
     },
     {
       "path": "assets/stats/content-copy-custom.png",
-      "bytes": 170,
-      "sha256": "7e86d0d3b823a89cd2f018517f07877cfb69965d2a9b2aba11db92b72626ea47",
-      "inputSha256": null,
-      "rights": "ORIGINAL-PLACEHOLDER",
-      "origin": "generated"
+      "bytes": 231,
+      "sha256": "5c09c51142ca665362bbecaedf1c6427a616cc157e44990faab800a3176858d4",
+      "inputSha256": "5c09c51142ca665362bbecaedf1c6427a616cc157e44990faab800a3176858d4",
+      "rights": "APP-ORIGINAL-GRAPHIC",
+      "origin": "phase4-source"
     },
     {
       "path": "assets/stats/divebomb.png",
@@ -11435,8 +11435,8 @@
     },
     {
       "path": "beta-help.html",
-      "bytes": 1437,
-      "sha256": "87b1994e6a74d71f74bda4091b5c9b9161902317682fd15fcf9170fdaabfb463",
+      "bytes": 1533,
+      "sha256": "fac8f21609fbc00e3b62e930a0737260a2c44e94da8c0d3e54d4aaa6328b9e19",
       "inputSha256": "bfe513bcb566fb57a024959cf718d8910f67e19e0895a71e60c72463f3aa8a2e",
       "rights": "BETA-DOC",
       "origin": "phase4-beta-docs"
@@ -12169,5 +12169,19 @@
       "rights": "APP",
       "origin": "phase4-source"
     }
-  ]
+  ],
+  "imageRestorations": {
+    "assets/maps/nodeN.png": {
+      "sha256": "3f492d0367c8bbf62e46a80d82494d3b26306d58bb49469ed7c7cfd0a13726b3",
+      "upstreamCommit": "3f781754548bd2866d836dc2396c207fdf6dd7ad"
+    },
+    "assets/maps/nodeR.png": {
+      "sha256": "d69a959a562fdfa71b848b10ad6821883b2d0493cb575a3bf3f3d53154d24a1e",
+      "upstreamCommit": "3f781754548bd2866d836dc2396c207fdf6dd7ad"
+    },
+    "assets/stats/content-copy-custom.png": {
+      "sha256": "5c09c51142ca665362bbecaedf1c6427a616cc157e44990faab800a3176858d4",
+      "upstreamCommit": "cc2d779d53ee55e8299c5916ee1a1d577c77efca"
+    }
+  }
 }
