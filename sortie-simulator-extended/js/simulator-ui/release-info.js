@@ -91,6 +91,6 @@ var SORTIE_RELEASE = (() => {
 		footer.hidden = false;
 		footer.querySelector('span').textContent = name + ' ' + version;
 	});
-	return Object.freeze({ inspection, name, version, storage, storageName,
+	return Object.freeze({ hosted, inspection, name, version, storage, storageName,
 		parseImport, checkFile, allowsCompressedLink, decodeBackup, blockExternal });
 })();

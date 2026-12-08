@@ -2519,13 +2519,13 @@ var UI_MAIN = Vue.createApp({
 			
 			console.log(replay)
 			let s = JSON.stringify(replay);
-			window.open('battleplayer.html#'+s,'_blank');
+			window.open((SORTIE_RELEASE.hosted ? '../battleplayer.html' : 'battleplayer.html') + '#' + encodeURIComponent(s),'_blank','noopener,noreferrer');
 			this.canSim = true;
 			this.isRunningWatch = false;
 			this.watchFound = true;
 		},
 		onclickWatch: function() {
-			if (SORTIE_RELEASE.blockExternal()) return;
+			if (!SORTIE_RELEASE.hosted && SORTIE_RELEASE.blockExternal()) return;
 			if (!this.canSim) return;
 			if (!this.validateDeployment()) return;
 			this.canSim = false;
@@ -3258,7 +3258,7 @@ var UI_KCNAVCOMPIMPORTER = Vue.createApp({
 		},
 		
 		onclickLoad: function() {
-			if (SORTIE_RELEASE.blockExternal()) return;
+			if (!this.canClose || (!SORTIE_RELEASE.hosted && SORTIE_RELEASE.blockExternal())) return;
 			this.showNoData = this.showError = this.showTimeout = false;
 			if (!this.world) {
 				this.$refs.inputWorld.focus();
@@ -3303,6 +3303,8 @@ var UI_KCNAVCOMPIMPORTER = Vue.createApp({
 			
 			let xhr = new XMLHttpRequest();
 			xhr.open('GET',url);
+			xhr.timeout = 30000;
+			xhr.ontimeout = () => { this.txtLoading = ''; this.canClose = true; this.showTimeout = true; };
 			xhr.onload = function() {
 				this.txtLoading = '';
 				this.canClose = true;
@@ -3310,6 +3312,7 @@ var UI_KCNAVCOMPIMPORTER = Vue.createApp({
 					this.showTimeout = true;
 					return;
 				}
+				if (xhr.status !== 200) { this.showError = true; return; }
 				let compsNav;
 				try {
 					compsNav = JSON.parse(xhr.response);
@@ -3319,7 +3322,7 @@ var UI_KCNAVCOMPIMPORTER = Vue.createApp({
 					return;
 				}
 				console.log(compsNav);
-				if (!compsNav.result) {
+				if (!compsNav?.result) {
 					this.showError = true;
 					return;
 				}
@@ -3372,6 +3375,7 @@ var UI_KCNAVCOMPIMPORTER = Vue.createApp({
 					}
 				}
 				
+				if (!compsSave.length) { this.showNoData = true; return; }
 				compsSave.sort((a,b) => b.rate - a.rate);
 				for (let i=this.comps.length; i>compsSave.length; i--) UI_MAIN.deleteComp(this.comps);
 				for (let comp of this.comps) comp.fleet = FLEET_MODEL.getBlankFleet(comp.fleet);
@@ -3638,11 +3642,15 @@ var UI_BACKUP = Vue.createApp({
 		showShareURLError: false,
 		showShareURLManual: false,
 		shareURL: '',
+		hosted: SORTIE_RELEASE.hosted,
+		canShorten: false,
 		
 		callback: null,
 	}),
 	methods: {
 		doOpen: function(callbackReplayImport) {
+			this.canShorten = false;
+			if (this.$refs.tinyToken) this.$refs.tinyToken.value = '';
 			this.importGeneration++;
 			CONVERT.setSimBackupFile(null);
 			this.active = true;
@@ -3757,28 +3765,33 @@ var UI_BACKUP = Vue.createApp({
 			window.location.reload();
 		},
 		
-		_shareTinyURL: function(strSim) {
-			if (SORTIE_RELEASE.blockExternal()) return;
-			// let url = window.location.href.split(/[?#]/)[0] + '#backup=' + strSim;
-			let url = window.location.origin + window.location.pathname.replace(/[^/]*$/,'') + '#backup=' + strSim;
-			fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url)).then(async(res) => {
-				let txt = await res.text();
-				console.log(txt);
-				if (!res.ok) {
-					throw new Error('tinyurl: ' + txt);
-					return;
-				}
-				navigator.clipboard.writeText(txt + '+');
-				this.shareURL = txt + '+';
-				this.showShareURLCopied = true;
-				this.showShareURLError = false;
-			}).catch(error => {
-				console.log(error);
-				this.showShareURLCopied = false;
-				this.showShareURLError = true;
-			});
-		},
-		// Copy text to the clipboard. The async clipboard API is refused when called long after the click (the fetch below takes time),
+		shortenShareURL: async function() {
+            if (!SORTIE_RELEASE.hosted || this.shareURLLoading || !this.canShorten) return;
+            const token = this.$refs.tinyToken.value.trim();
+            this.$refs.tinyToken.value = '';
+            if (!token) return;
+            this.shareURLLoading = true;
+            this.showShareURLError = false;
+            try {
+                const response = await fetch('https://api.tinyurl.com/create', {
+                    method:'POST', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer',
+                    headers:{'Content-Type':'application/json', Authorization:'Bearer ' + token},
+                    body:JSON.stringify({url:this.shareURL}), signal:AbortSignal.timeout(15000)
+                });
+                if (!response.ok) throw new Error();
+                const short = new URL((await response.json()).data.tiny_url);
+                if (short.origin !== 'https://tinyurl.com' || short.username || short.password) throw new Error();
+                this.shareURL = short.href;
+                this.canShorten = false;
+                this.showShareURLCopied = await this._copyText(short.href);
+            } catch {
+                this.showShareURLError = true;
+            } finally {
+                this.showShareURLManual = true;
+                this.shareURLLoading = false;
+            }
+        },
+        // Copy text to the clipboard. The async clipboard API is refused when called long after the click (the fetch below takes time),
 		// so fall back to execCommand, and report failure so the URL can be shown for manual copy.
 		_copyText: async function(txt) {
 			try {
@@ -3858,6 +3871,7 @@ var UI_BACKUP = Vue.createApp({
 						this.showShareURLError = true;
 						return;
 					}
+					this.canShorten = true;
 					this.shareURL = new URL('simulator.html',window.location.href).href +
 						'#backup=' + COMMON.arrayBufferToBase64(bytes);
 					this.showShareURLManual = true;

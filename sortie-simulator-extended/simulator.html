@@ -2,7 +2,7 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://tsunkit.net/api/routing/maps/ https://api.tinyurl.com/create; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 
 	<title>KanColle Sortie Simulator</title>
 	<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
@@ -2249,7 +2249,7 @@
 	</div></div>
 	
 	<div id="divSimBackup"><div v-show="active">
-		<vmodal :active="active" :escape-close="!confirmReset" @vclose="canClose&&(active=false)">
+		<vmodal :active="active" :escape-close="!confirmReset && !shareURLLoading" @vclose="canClose && !shareURLLoading &&(active=false)">
 		<div id="divSimBackupMain">
 			<div v-show="isReplayImport">{{$t('warn_replay_import')}}<br>{{$t('download_backup_of_current')}}</div>
 			<div v-show="!isReplayImport"><span class="header">{{$t('download_a_backup')}}</span></div>
@@ -2260,7 +2260,11 @@
 				<div v-show="!isReplayImport">
 					<hr>
 					<input type="button" :value="$t('create_shared_link')" :disabled="shareURLLoading" @click="onclickShareURL"/>
-					<div class="note">{{$t('share_external_notice')}}</div>
+					<div class="note">{{ $i18n.locale === 'en' ? 'The regular share link is generated on this device.' : '通常の共有リンクはこの端末内で作成します。' }}</div>
+                    <details v-if="active && hosted && canShorten"><summary>TinyURL</summary>
+                        <label>{{ $i18n.locale === 'en' ? 'Personal Create TinyURL token (used once)' : '個人用の短縮権限トークン（今回のみ使用）' }} <input ref="tinyToken" type="password" autocomplete="off"></label>
+                        <button type="button" @click="shortenShareURL" :disabled="shareURLLoading">{{ $i18n.locale === 'en' ? 'Send shared link to TinyURL and shorten' : '共有リンクをTinyURLに送信して短縮' }}</button>
+                    </details>
 					<!-- <span v-show="$i18n.locale=='ja'">&nbsp;<a href="https://twitter.com/momemi_kc/status/1811049862663684576" target="_blank">(!)</a></span> -->
 					<!-- <span v-show="$i18n.locale!='ja'" style="color:darkorange">&nbsp;<span class="tooltip" :title="$t('create_shared_link_note')">(!)</span></span> -->
 					<span class="note">&nbsp;{{$t('share_includes_slots')}}</span>

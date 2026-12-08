@@ -13,3 +13,5 @@
 ## English UI
 
 Switch the UI language in Settings. Assign a pool fleet to a sortie role, configure battles, run the simulation, and use slots A–G to compare. Export the folder tree, working backup, inventory backup and settings separately before changing sites. Import them into the new browser location and verify the result after reloading.
+
+敵編成・友軍のKCNav取込では海域とマスを選んで取得します。「出撃を見る」は既存の戦闘リプレイヤーを開きます。共有URLを作成後、TinyURLを展開し、個人用のCreate TinyURLトークンで短縮できます。失敗時は表示された通常URLをコピーしてください。
