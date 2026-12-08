@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-release-channel="hosted-beta" lang="ja">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ローカル画像設定</title>
+</head>
+<body>
+<main>
+<h1>ローカル画像設定</h1>
+<p>使用できる既存の画像パックを読み込みます。画像はこのブラウザ内に保存されます。画像パックや画像を外部に送信する処理はありません。</p>
+<p><label>画像パック <input id="pack" type="file" accept=".json,application/json"></label></p>
+<button id="apply" type="button">読み込む</button>
+<button id="remove" type="button">ローカル画像を解除</button>
+<p id="status" role="status" aria-live="polite"></p>
+<a href="simulator.html">シミュレータへ戻る</a>
+</main>
+<script src="js/simulator-ui/local-images.js"></script>
+</body>
+</html>
