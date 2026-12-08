@@ -1,0 +1,451 @@
+/* Sortie Simulator only. Geometry stays in main.css, fleet-editor.css and selector.css. */
+@font-face {
+	font-family: Roboto;
+	src: url("../../assets/fonts/Roboto.ttf") format("truetype");
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+}
+body.sortie-simulator {
+	--ui-font: Roboto, "Noto Sans JP", "Noto Sans JP Extended", Meiryo, sans-serif;
+	--ui-page: #f4f6f9;
+	--ui-panel: #fff;
+	--ui-muted-panel: #f8fafc;
+	--ui-line: #cbd5e1;
+	--ui-control-line: #78899d;
+	--ui-text: #1e293b;
+	--ui-muted: #52647a;
+	--ui-accent: #2563eb;
+	--ui-accent-text: #1748a5;
+	--ui-selected: #e4edff;
+	--ui-hover: #edf3fa;
+	--ui-success: #21654f;
+	--ui-warning: #8c4b08;
+	--ui-danger: #a91f28;
+	--ui-danger-bg: #fff0f0;
+	--ui-toolbar: #233147;
+	--ui-toolbar-hover: #384d68;
+	--ui-toolbar-text: #f1f5fb;
+	--ui-radius: 5px;
+	--ui-shadow: 0 6px 22px #1e293b33;
+	background: var(--ui-page);
+	color: var(--ui-text);
+	font-family: var(--ui-font);
+}
+
+.sortie-simulator a { color: var(--ui-accent-text); text-underline-offset: 2px; }
+.sortie-simulator hr { border: 0; border-block-start: 1px solid var(--ui-line); border-block-end: 1px solid transparent; }
+.sortie-simulator :where(button, input, select, textarea) { font-family: var(--ui-font); }
+.sortie-simulator :where(input[type=number], select, #divResults, #divSimSlotCompare) {
+	font-variant-numeric: tabular-nums;
+}
+.sortie-simulator :where(input[type=checkbox], input[type=radio]) { accent-color: var(--ui-accent); }
+.sortie-simulator :where(button, input[type=button], input[type=submit], input[type=reset],
+	input:not([type]), input[type=text], input[type=number], input[type=search], select, textarea) {
+	background-color: var(--ui-panel);
+	color: var(--ui-text);
+	border-color: var(--ui-control-line);
+	border-style: solid;
+	border-radius: 4px;
+}
+.sortie-simulator :where(button, input[type=button], input[type=submit], input[type=reset], select):enabled {
+	cursor: pointer;
+}
+.sortie-simulator :where(input:not([type]), input[type=text], input[type=number], input[type=search]) {
+	border-width: 1px;
+	padding: 2px 3px;
+}
+.sortie-simulator :where(button, input[type=button], input[type=submit], input[type=reset]) {
+	background-color: var(--ui-muted-panel);
+	border-width: 1px;
+	padding: 2px 7px;
+	transition: background-color 100ms, border-color 100ms;
+}
+.sortie-simulator :where(button, input[type=button], input[type=submit], input[type=reset]):enabled:hover {
+	border-color: var(--ui-accent);
+	background-color: var(--ui-hover);
+}
+.sortie-simulator :where(button, input[type=button], input[type=submit], input[type=reset]):enabled:active {
+	background-color: var(--ui-selected);
+}
+.sortie-simulator :where(input:not([type]), input[type=text], input[type=number], input[type=search], select, textarea):enabled:hover {
+	border-color: var(--ui-accent);
+}
+.sortie-simulator :where(button, input, select, textarea):disabled {
+	color: var(--ui-muted);
+	border-color: var(--ui-line);
+	background-color: #e8edf4;
+	cursor: not-allowed;
+}
+.sortie-simulator :where(button, input, select, textarea, a, [tabindex="0"]):focus-visible {
+	outline: 2px solid var(--ui-accent);
+	outline-offset: -1px;
+}
+.sortie-simulator :where(input, select, textarea):user-invalid { border-color: var(--ui-danger); }
+.sortie-simulator input.changed, .sortie-simulator .fleetEditor input.changed {
+	background-color: #fff3cc;
+	box-shadow: inset 2px 0 var(--ui-warning);
+}
+.sortie-simulator .ui-primary:enabled {
+	background-color: var(--ui-accent);
+	border-color: var(--ui-accent);
+	color: white;
+}
+.sortie-simulator .ui-primary:enabled:hover { background-color: #194fca; }
+.sortie-simulator .ui-primary:enabled:active { background-color: #173fa0; }
+.sortie-simulator .ui-primary:focus-visible { outline-color: var(--ui-accent-text); outline-offset: 2px; }
+.sortie-simulator .ui-danger:enabled, .sortie-simulator .fleetEditor .delete,
+.sortie-simulator #divBattles .deleteB { color: var(--ui-danger); }
+.sortie-simulator .ui-danger:enabled:hover,
+.sortie-simulator .fleetEditor .delete:hover,
+.sortie-simulator #divBattles .deleteB:hover { background-color: var(--ui-danger-bg); }
+
+#divSimSlots {
+	background-color: var(--ui-panel);
+	box-shadow: inset 0 -1px var(--ui-line);
+}
+#divSimSlots .simSlotHeader, .sortie-simulator .toggleArrow, .sortie-simulator .divDisclaimer { color: var(--ui-muted); }
+#divSimSlots .simSlotTab { background: var(--ui-muted-panel); border-color: var(--ui-line); color: var(--ui-text); }
+#divSimSlots .simSlotTab:hover { background-color: var(--ui-hover); }
+#divSimSlots .simSlotTab.active {
+	background: var(--ui-selected);
+	color: var(--ui-accent-text);
+	border-color: var(--ui-accent);
+	box-shadow: inset 0 -2px var(--ui-accent);
+}
+#divSimSlots .simSlotTab.active .simSlotDot { color: var(--ui-accent-text); }
+.sortie-simulator .toggleHeader:hover, .sortie-simulator .sectionHeader:hover { color: var(--ui-accent-text); }
+#divMemo textarea { border-color: var(--ui-control-line); }
+
+.sortie-simulator div.fleet,
+.sortie-simulator #divBattles .battleWrap,
+.sortie-simulator #divSettings .subsection,
+.sortie-simulator .progressBarOuter {
+	border-color: var(--ui-line);
+	border-radius: var(--ui-radius);
+}
+.sortie-simulator div.fleet { background: var(--ui-panel); }
+.sortie-simulator div.fleet .header { border-radius: var(--ui-radius) var(--ui-radius) 0 0; }
+.sortie-simulator div.fleet.main .header { background-color: #d7f1df; }
+.sortie-simulator div.fleet.support .header { background-color: #deebfa; }
+.sortie-simulator div.fleet.escort .header { background-color: #cfe6ff; }
+.sortie-simulator div.fleet.friend .header { background-color: #e2efd1; }
+.sortie-simulator div.fleet.lbas .header { background-color: #617847; color: white; }
+.sortie-simulator div.fleet.enemy .header { background-color: #f9d6d7; }
+.sortie-simulator div.fleet.enemyEscort .header { background-color: #ffebeb; }
+.sortie-simulator div.fleet .preview:hover { box-shadow: inset 0 0 0 1px var(--ui-accent); }
+.sortie-simulator div.fleet .icon, .sortie-simulator div.fleet .iconForm { border-color: var(--ui-line); }
+.sortie-simulator .fleetEditor .shipMain { background-color: #eef3f9; }
+.sortie-simulator .fleetEditor .shipMain.even { background-color: var(--ui-muted-panel); }
+.sortie-simulator .fleetEditor .shipName input { font-weight: 600; }
+.sortie-simulator .fleetEditor .equipWrap > div { border-color: var(--ui-line); }
+.sortie-simulator .fleetEditor .shipBanner img { border-radius: 3px; cursor: grab; }
+.sortie-simulator .fleetEditor .equipOptions .equipIcon { cursor: grab; }
+.sortie-simulator .fleetEditor .shipBanner img:active,
+.sortie-simulator .fleetEditor .equipOptions .equipIcon:active { cursor: grabbing; }
+.sortie-simulator .fleetEditor .dragSource { opacity: .55; outline: 2px solid var(--ui-accent); outline-offset: -2px; }
+
+.sortie-simulator .routeScroll { background: var(--ui-muted-panel); border-color: var(--ui-line); }
+.sortie-simulator .routeSvg text { fill: var(--ui-text); }
+.sortie-simulator .routeSvg .routeNodeVisit { fill: var(--ui-muted); }
+.sortie-simulator #routeArrow path { fill: var(--ui-muted); }
+.sortie-simulator #routeArrowSel path { fill: var(--ui-accent-text); }
+.sortie-simulator .routeEdge path:not(.routeEdgeHit) { stroke: var(--ui-muted); }
+.sortie-simulator .routeEdge.srcsel path:not(.routeEdgeHit) { stroke: var(--ui-accent); }
+.sortie-simulator .routeEdge.sel path:not(.routeEdgeHit) { stroke: var(--ui-accent-text); }
+.sortie-simulator .routeEdge.sel text { fill: var(--ui-accent-text); }
+.sortie-simulator .routeNode:hover rect { stroke: var(--ui-accent); }
+.sortie-simulator .routeNode.sel rect { stroke: var(--ui-accent-text); }
+.sortie-simulator .routeNode.target rect { stroke: var(--ui-success); }
+.sortie-simulator .routeNode.moving { cursor: grabbing; }
+.sortie-simulator .routeNode.moving rect { stroke: var(--ui-accent); filter: none; }
+.sortie-simulator .routePanel .branchRow.selEdge { background: var(--ui-selected); }
+
+#divResults { background: var(--ui-panel); border-radius: var(--ui-radius); }
+#divResultsErrors, #divResults div.note, #divResults div.noteBold { color: var(--ui-danger); }
+#divResultsWarnings { color: var(--ui-warning); }
+#divResults table th, #divSimSlotCompare table th { background-color: var(--ui-muted-panel); }
+#divResults table.multi td, #divSimSlotCompare table td, #divSimSlotCompare table th { border-color: var(--ui-line); }
+#divResults table tr:not(.tableSpace):hover > *, #divSimSlotCompare table tr:hover > td { background-color: var(--ui-hover); }
+#divSimSlotCompare th.simSlotColActive { background: var(--ui-selected); box-shadow: inset 0 -2px var(--ui-accent); }
+#divSimSlotCompare td.simSlotBest { color: var(--ui-success); }
+#divSimSlotCompare .kmChart svg { border-color: var(--ui-line); }
+#divSimSlotCompare .kmGrid line { stroke: var(--ui-line); }
+#divSimSlotCompare :is(.kmAxis text, .kmAxis text.kmAxisTitle) { fill: var(--ui-text); }
+.sortie-simulator .timeHistogramBarTrack { background: #e7edf5; }
+.sortie-simulator .timeHistogramBarFill { background: var(--ui-accent); }
+.sortie-simulator .progressBarInner { background: var(--ui-accent); }
+.sortie-simulator #divNotice { background: var(--ui-toolbar); color: white; }
+
+.sortie-simulator :is(#divShipSelMain, #divEquipSelMain, .modalContent > div:not([tabindex])) {
+	border-color: var(--ui-line);
+	border-radius: var(--ui-radius);
+	background-color: var(--ui-panel);
+	box-shadow: var(--ui-shadow);
+}
+.sortie-simulator :is(#divShipSelButtonsCat, #divEquipSelButtonsCat, #divShipSelButtonsShip, #divEquipSelButtonsEquip) {
+	font-family: var(--ui-font);
+}
+.sortie-simulator :is(.selButton, #divEquipSelButtonsEquip .equipButton) {
+	border-color: var(--ui-line);
+	border-radius: 4px;
+	background-color: var(--ui-muted-panel);
+}
+.sortie-simulator :is(.selButton, .selectResult, #divEquipSelButtonsEquip .equipButton):hover {
+	background-color: var(--ui-hover);
+}
+.sortie-simulator .selectResult.selected {
+	background-color: var(--ui-selected);
+	box-shadow: inset 3px 0 var(--ui-accent);
+	color: var(--ui-accent-text);
+}
+.sortie-simulator :is(.additionalStatsMain, #divShellOrderMain .orderList,
+	#divBonusImporterMain, .modalContent textarea, #divFiles .fmTree) {
+	overscroll-behavior: contain;
+}
+.sortie-simulator :is(.additionalStatsMain, .additionalStatsMain table, #divKC3ProfileHelp) {
+	font-family: var(--ui-font);
+}
+
+#divFiles :is(.fmTabBar, .fmDrawerHead, .fmBtn, .fmToast) {
+	background: var(--ui-toolbar);
+	color: var(--ui-toolbar-text);
+}
+#divFiles :is(.fmBtn, .fmTab) { border-color: #4a5d76; }
+#divFiles .fmTab { background: #2e405a; }
+#divFiles :is(.fmTab, .fmBurger, .fmBtn, .fmTools button):hover { background: var(--ui-toolbar-hover); }
+#divFiles :is(.fmBurger, .fmTools button).on { background: var(--ui-toolbar-hover); box-shadow: inset 0 -2px #91baff; }
+#divFiles .fmTab.active { background: var(--ui-selected); color: var(--ui-accent-text); box-shadow: inset 0 2px var(--ui-accent); }
+#divFiles .fmTabHint { opacity: 1; color: #d6dfeb; }
+#divFiles .fmDrawer { background: var(--ui-panel); border-color: var(--ui-line); box-shadow: var(--ui-shadow); }
+.fmPinned #divFiles .fmDrawer { box-shadow: none; }
+#divFiles .fmRow:hover { background: var(--ui-hover); }
+#divFiles .fmRow.selected { background: var(--ui-selected); box-shadow: inset 3px 0 var(--ui-accent); }
+#divFiles .fmRow.active .fmName { color: var(--ui-accent-text); }
+#divFiles :is(.fmRow, .fmTab.active) .fmDirty { color: var(--ui-warning); }
+#divFiles .fmRow[draggable=true] .fmIcon { cursor: grab; }
+#divFiles .fmRow.dragging .fmIcon { cursor: grabbing; }
+#divFiles .fmRow.dropInto { outline-color: var(--ui-accent); }
+#divFiles .fmRow.dropBefore::before, #divFiles .fmRow.dropAfter::after { background: var(--ui-accent); }
+#divFiles .fmRow.dropInvalid { box-shadow: inset 0 0 0 2px var(--ui-danger); }
+#divFiles .fmTree.dropRoot { box-shadow: inset 0 0 0 2px var(--ui-accent); }
+#divFiles :is(.fmFoot, .fmEmpty) { color: var(--ui-muted); border-color: var(--ui-line); }
+#divFiles :is(.fmCtx, .fmShare) {
+	background: var(--ui-panel);
+	border-color: var(--ui-line);
+	border-radius: var(--ui-radius);
+	box-shadow: var(--ui-shadow);
+}
+#divFiles .fmCtx div:hover { background: var(--ui-hover); }
+#divFiles .fmCtx div.danger { color: var(--ui-danger); }
+#divFiles .fmCtx div.danger:hover { background: var(--ui-danger-bg); }
+#divFiles .fmToast:empty { display: none; }
+#divFiles .fmToast[data-tone=success] { background: var(--ui-success); }
+#divFiles .fmToast[data-tone=warning] { background: var(--ui-warning); }
+#divFiles .fmToast[data-tone=error] { background: var(--ui-danger); }
+
+@media (prefers-reduced-motion: reduce) {
+	.sortie-simulator :where(button, input, select, textarea) { transition: none; }
+}
+/* KCNav settings and map use a single, zoom-safe dialog surface. */
+#divKCNavCompImporterMain {
+	box-sizing: border-box;
+	width: min(1180px, calc(100vw - 24px));
+	max-height: calc(100dvh - 24px);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+#divKCNavCompImporterSettingsWrap {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 480px) max-content;
+	gap: 12px 20px;
+	align-items: start;
+}
+#divKCNavCompImporterSettingsWrap > div { margin: 0; min-width: 0; }
+#divKCNavCompImporterSettingsWrap .presetMapWrap { grid-column: 2; }
+#divKCNavCompImporterSettingsWrap > :last-child { grid-column: 3; }
+#divKCNavCompImporterSettingsWrap .presetMap {
+	width: 100%;
+	aspect-ratio: 5 / 3;
+	border: 0;
+	outline: 1px solid var(--ui-line);
+	background: var(--ui-muted-panel);
+}
+#divKCNavCompImporterSettingsWrap .presetMap > img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+#divKCNavCompImporterSettingsWrap .presetMapNode {
+	box-sizing: border-box;
+	padding: 0;
+	border-radius: 50%;
+}
+@media (max-width: 900px) {
+	#divKCNavCompImporterSettingsWrap {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+	#divKCNavCompImporterSettingsWrap .presetMapWrap {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		width: min(100%, 480px);
+		justify-self: center;
+	}
+	#divKCNavCompImporterSettingsWrap > :last-child { grid-column: 2; }
+}
+@media (max-width: 680px) {
+	#divKCNavCompImporterSettingsWrap { grid-template-columns: minmax(0, 1fr); }
+	#divKCNavCompImporterSettingsWrap > :last-child { grid-column: 1; }
+	#divKCNavCompImporterSettingsWrap .presetMapWrap { grid-row: 3; }
+}
+.phase2-result-warning {
+	color: var(--ui-warning);
+	background: #fff3cc;
+	border-inline-start: 3px solid currentColor;
+	padding: 3px 8px;
+}
+.sortie-simulator {
+	padding-top: var(--p2-header);
+}
+#divFiles .fmGlobalBar {
+	position: fixed;
+	top: 0;
+	left: var(--fmw, 0px);
+	width: calc(100% - var(--fmw, 0px));
+	height: var(--p2-toolbar);
+	display: flex;
+	align-items: stretch;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	background: var(--ui-toolbar);
+	color: var(--ui-toolbar-text);
+	z-index: 111;
+	white-space: nowrap;
+}
+#divFiles .fmGlobalBar .fmBtn:disabled { opacity: .55; }
+#divFiles .fmTabBar { top: var(--p2-toolbar); height: var(--p2-tabs); }
+.phase2-deck-tools { flex: 1 0 auto; display: flex; align-items: center; gap: 3px; padding: 0 5px; }
+.phase2-deck-tools textarea { flex: 1; box-sizing: border-box; min-width: 130px; height: 23px; resize: none; }
+.phase2-deck-error { max-width: 180px; text-overflow: ellipsis; overflow: hidden; color: #ffda98; }
+.sortie-simulator .scrollAnchor > div { top: calc(0px - var(--p2-header) - 6px); }
+
+.phase2-fleet-tabbar { display: flex; align-items: stretch; gap: 4px; margin-bottom: 6px; }
+.phase2-fleet-tabs { display: flex; min-width: 0; gap: 3px; overflow-x: auto; }
+.phase2-fleet-tabs button { flex: 0 0 auto; white-space: nowrap; cursor: grab; }
+.phase2-fleet-tabs .current { background: var(--ui-selected); border-color: var(--ui-accent); }
+.phase2-fleet-tabs small { display: inline-block; margin-inline: 3px; color: var(--ui-muted); font-size: 11px; }
+.phase2-fleet-tabs small[data-role=main] { color: var(--ui-success); }
+.phase2-fleet-tabs small[data-role=escort] { color: var(--ui-accent-text); }
+.phase2-fleet-tabs small[data-role$=Support] { color: var(--ui-warning); }
+.phase2-fleet-actions { padding-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+.phase2-fleet-columns { display: grid; align-items: start; }
+.phase2-fleet-editor { min-width: 0; overflow-x: auto; }
+.phase2-deployment {
+	display: grid;
+	gap: 6px;
+	padding: 9px;
+	background: var(--ui-panel);
+	border: 1px solid var(--ui-line);
+	border-radius: var(--ui-radius);
+	font-size: 14px;
+}
+.phase2-deployment h3 { margin: 0; font-size: 15px; }
+.phase2-deployment label:has(select) { display: grid; grid-template-columns: minmax(75px,auto) minmax(0,1fr); gap: 5px; }
+.phase2-deployment select { min-width: 0; }
+.phase2-dialog {
+	box-sizing: border-box;
+	width: min(630px, calc(100vw - 24px));
+	max-height: calc(100dvh - 24px);
+	overflow: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--ui-line);
+	padding: 14px;
+}
+.phase2-dialog,.phase2-selector {
+	background: var(--ui-panel);
+	border-radius: var(--ui-radius);
+	box-shadow: var(--ui-shadow);
+}
+.phase2-fleet-tabbar,#divSimSlotCompare,#divResults { scroll-margin-top: calc(var(--p2-header) + 6px); }
+.phase2-dialog h2 { margin: 0 0 12px; font-size: 18px; }
+.phase2-dialog th { text-align: start; }
+.phase2-export { box-sizing: border-box; width: 100%; height: 140px; }
+.phase2-selector {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: min(1400px,calc(100vw - 24px));
+	height: min(900px,88dvh);
+	overflow: hidden;
+	border: 1px solid var(--ui-line);
+	font-size: 14px;
+}
+.phase2-selector.smaller { width: min(980px,calc(100vw - 24px)); height: min(650px,88dvh); }
+.phase2-selector-tools,.phase2-selector-recent,.phase2-selector-filters,.phase2-selector-footer {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 7px;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--ui-line);
+}
+.phase2-selector-tools input[type=search] { min-width: 165px; flex: 1; }
+.phase2-selector-filters { max-height: 22vh; overflow: auto; }
+.phase2-selector-filters input[type=number] { width: 53px; }
+.phase2-selector-recent { max-height: 58px; overflow: auto; }
+.phase2-selector-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(230px,300px); }
+.phase2-picker-list,.phase2-picker-detail { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.phase2-picker-detail { padding: 8px 12px; border-left: 1px solid var(--ui-line); background: var(--ui-muted-panel); }
+.phase2-picker-detail h3 { margin: 0 0 5px; }
+.phase2-picker-detail dl { display: grid; grid-template-columns: 1fr auto; margin: 8px 0; }
+.phase2-picker-detail dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+.phase2-picker-grid { display: grid; grid-template-columns: repeat(var(--columns),minmax(0,1fr)); }
+.phase2-picker-grid button {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	box-sizing: border-box;
+	border: 1px solid transparent;
+	border-radius: 0;
+	border-bottom-color: var(--ui-line);
+	height: var(--row-height);
+	min-width: 0;
+	text-align: start;
+	overflow: hidden;
+}
+.phase2-picker-grid button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phase2-picker-grid button img { max-width: 114px; max-height: 30px; object-fit: contain; }
+.phase2-picker-grid button small { flex-shrink: 0; margin-inline-start: auto; }
+.phase2-picker-grid button strong { color: var(--ui-warning); margin-left: 4px; }
+.phase2-picker-grid button.selected { background: var(--ui-selected); box-shadow: inset 3px 0 var(--ui-accent); }
+.phase2-picker-grid.tiles button { flex-direction: column; align-items: start; justify-content: center; gap: 1px; }
+.phase2-picker-grid.tiles button small { margin-inline-start: 0; }
+.phase2-selector-footer { border: 0; border-top: 1px solid var(--ui-line); color: var(--ui-muted); }
+@media (max-width: 660px) {
+	.phase2-selector-body { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(80px,1fr) minmax(50px,22vh); }
+	.phase2-picker-detail { border-left: 0; border-top: 1px solid var(--ui-line); }
+}
+.phase2-equipment-table-head { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; padding: 4px 8px; background: var(--ui-muted-panel); border-bottom: 1px solid var(--ui-line); font-weight: 600; }
+.phase2-equipment-table-head span:first-child,.phase2-picker-grid button.equipment > span:first-of-type { flex: 1; min-width: 0; }
+.phase2-equipment-value,.phase2-equipment-table-head span:not(:first-child) { flex: 0 0 52px; text-align: end; font-variant-numeric: tabular-nums; }
+.phase2-picker-grid button.equipment strong:not(.shortage) { color: var(--ui-success); font-weight: normal; }
+.phase2-picker-grid.tiles button.equipment img { width: 28px; height: 28px; }
+@media (max-width: 800px) {
+	.phase2-equipment-value:nth-last-child(-n+3),.phase2-equipment-table-head span:nth-last-child(-n+3):not(:first-child) { display:none; }
+}
+.phase2-settings-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:5px; margin-bottom:10px; }
+.phase2-inventory-manager { width:min(1000px,calc(100vw - 24px)); }
+.phase2-manager-tabs,.phase2-manager-query,.phase2-manager-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; }
+.phase2-manager-tabs button[aria-pressed=true] { background:var(--ui-selected); border-color:var(--ui-accent); }
+.phase2-manager-tabs button:last-child { margin-inline-start:auto; }
+.phase2-stock-overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:8px; }
+.phase2-stock-overview section,.phase2-inventory-warnings { background:var(--ui-muted-panel); border:1px solid var(--ui-line); border-radius:var(--ui-radius); padding:6px 9px; margin-bottom:6px; }
+.phase2-stock-overview h3,.phase2-stock-overview p,.phase2-inventory-warnings p { margin:4px 0; }
+.phase2-manager-table { max-height:52vh; overflow:auto; margin-bottom:8px; }
+.phase2-manager-table table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.phase2-manager-table :is(th,td) { padding:4px 7px; border-bottom:1px solid var(--ui-line); text-align:start; }
+.phase2-manager-table thead { position:sticky; top:0; background:var(--ui-muted-panel); }
+.phase2-manager-transfer { display:grid; justify-items:start; gap:7px; }
+.phase2-manager-transfer textarea { box-sizing:border-box; width:100%; }

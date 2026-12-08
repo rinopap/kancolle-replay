@@ -1,0 +1,15 @@
+# Sortie Simulator Extended 利用方法
+
+1. シミュレータを開き、艦隊タブで艦隊を選びます。出撃構成で主力・支援などに割り当てます。
+2. 艦娘や装備を選ぶときはセレクタの検索とフィルタを使います。所持データの置換と編成への反映はそれぞれ管理画面から実行し、編成反映前に差分を確認します。
+3. 出撃ノードや敵艦隊を指定して実行します。RTA設定と時間統計を指定したときは結果欄で時間の分布を確認できます。A〜Gで設定・結果を比較できます。
+4. DeckBuilderのダイアログでJSONを読み込み、出力欄からコピーできます。コピーしたテキストを他サービスへ貼り付ける際は含まれる編成を確認してください。
+5. タブレット・スマートフォンでは左右のパネルを開くボタンと、選択画面の詳細ボタンを使用できます。フォルダ操作はメニューからも行えます。
+
+## バックアップ・移行
+
+切替前にフォルダ一括出力の `.kcsim-folder.json`、バックアップの `.kcsim`、所持管理の所持バックアップ、設定画面の設定JSONを別々に保存します。移行先で所持バックアップ、フォルダ、作業バックアップ、設定の順に明示的に取り込み、A〜G、所持データとの紐付け、設定を再読込後に確認してください。設定JSONが扱う設定は設定画面の選択範囲です。別の設定は元画面と見比べて確認してください。
+
+## English UI
+
+Switch the UI language in Settings. Assign a pool fleet to a sortie role, configure battles, run the simulation, and use slots A–G to compare. Export the folder tree, working backup, inventory backup and settings separately before changing sites. Import them into the new browser location and verify the result after reloading.

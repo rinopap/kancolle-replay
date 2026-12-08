@@ -1,0 +1,112 @@
+body.sortie-simulator {
+	--ui-on-accent: #fff;
+	--ui-accent-hover: #194fca;
+	--ui-accent-active: #173fa0;
+	--ui-on-selected: #153c80;
+	--ui-success-bg: #dbf1e6;
+	--ui-warning-bg: #fff1d4;
+	--ui-disabled-bg: #e8edf4;
+	--ui-on-toolbar-warning: #ffd58b;
+	--ui-series-blue: #1d55c3; --ui-series-red: #b52831; --ui-series-green: #23764e;
+	--ui-series-amber: #946000; --ui-series-violet: #7341bd; --ui-series-teal: #096a81; --ui-series-pink: #a82b66;
+}
+:root[data-theme=dark] body.sortie-simulator {
+	--ui-on-accent: #101827;
+	--ui-accent-hover: #9bc4ff;
+	--ui-accent-active: #b4d2ff;
+	--ui-on-selected: #eaf3ff;
+	--ui-success-bg: #203d33;
+	--ui-warning-bg: #49391e;
+	--ui-disabled-bg: #28354a;
+	--ui-series-blue: #8dbbff; --ui-series-red: #ff9a9f; --ui-series-green: #83dbad;
+	--ui-series-amber: #f6c363; --ui-series-violet: #c8a6ff; --ui-series-teal: #75d1df; --ui-series-pink: #ff9dcc;
+}
+.sortie-simulator .ui-primary:enabled { background: var(--ui-accent); color: var(--ui-on-accent); border-color: var(--ui-accent); }
+.sortie-simulator .ui-primary:enabled:hover { background: var(--ui-accent-hover); }
+.sortie-simulator .ui-primary:enabled:active { background: var(--ui-accent-active); }
+.sortie-simulator :where(button,input,select,textarea):disabled { background-color: var(--ui-disabled-bg); }
+.sortie-simulator :where(input,textarea)::placeholder { color: var(--ui-muted); opacity: 1; }
+.sortie-simulator .phase2-fleet-tabs [aria-selected=true],
+.sortie-simulator .settings-choice [aria-pressed=true],
+.sortie-simulator .phase2-manager-tabs [aria-pressed=true] { color: var(--ui-on-selected); }
+.sortie-simulator .phase2-result-warning { background: var(--ui-warning-bg); color: var(--ui-warning); }
+.sortie-simulator #divSimSlotCompare td.simSlotBest { background: var(--ui-success-bg); color: var(--ui-success); }
+.sortie-simulator #divSimSlots .simSlotDot, .sortie-simulator .stat-positive { color: var(--ui-success); }
+.sortie-simulator .stat-negative, .sortie-simulator #divResultsErrors { color: var(--ui-danger); }
+.sortie-simulator .tone-warning, .sortie-simulator #divResultsWarnings { color: var(--ui-warning); }
+.sortie-simulator #divResults .air.good, .sortie-simulator .autoBonusStatus.good { color: var(--ui-success); }
+.sortie-simulator #divResults .air.bad, .sortie-simulator .kcnavImporter .note,
+.sortie-simulator #divAutoBonus :is(.error,.note), .sortie-simulator #divSimBackupMain .error { color: var(--ui-danger); }
+.sortie-simulator .progressBarOuter { background: var(--ui-muted-panel); border-color: var(--ui-control-line); }
+.sortie-simulator #divSettings .collapseButton { background: var(--ui-muted-panel); color: var(--ui-text); border-color: var(--ui-control-line); }
+.sortie-simulator .fleetEditor .equipOptions .equipLevel span { color: var(--ui-success); }
+.sortie-simulator .fleetEditor .equipOptions select.equipRank.rankBlue { color: var(--ui-accent-text); }
+.sortie-simulator .fleetEditor .equipOptions select.equipRank.rankGold { color: var(--ui-warning); }
+.sortie-simulator .fleetEditor input:is(.unknownHigh,.heavy,.red) { background: var(--ui-danger-bg); color: var(--ui-danger); }
+.sortie-simulator .fleetEditor input:is(.unknownMed,.light,.medium,.orange) { background: var(--ui-warning-bg); color: var(--ui-warning); }
+.sortie-simulator .fleetEditor input.morale.sparkled { background: var(--ui-success-bg); color: var(--ui-success); }
+.sortie-simulator #divFiles .fmToast { background: var(--ui-toolbar); color: var(--ui-toolbar-text); }
+.sortie-simulator #divFiles .fmToast[data-tone=success] { background: var(--ui-success-bg); color: var(--ui-success); }
+.sortie-simulator #divFiles .fmToast[data-tone=warning] { background: var(--ui-warning-bg); color: var(--ui-warning); }
+.sortie-simulator #divFiles .fmToast[data-tone=error], .sortie-simulator #divFiles .fmWarn { background: var(--ui-danger-bg); color: var(--ui-danger); border-color: currentColor; }
+.sortie-simulator #divFiles .fmDirty { color: var(--ui-on-toolbar-warning); }
+.sortie-simulator #divFiles .fmTab.active .fmDirty { color: var(--ui-warning); }
+.sortie-simulator #divFiles .fmTabClose { opacity: 1; }
+.sortie-simulator .fleetEditor input.changed,
+.sortie-simulator input.changed { background: var(--ui-warning-bg); color: var(--ui-warning); }
+.sortie-simulator .equipRank.rankBlue,
+.sortie-simulator option.rankBlue { color: var(--ui-accent-text); }
+.sortie-simulator .equipRank.rankGold,
+.sortie-simulator option.rankGold { color: var(--ui-warning); }
+.sortie-simulator .fleetEditor .equipWrap .improve,
+.sortie-simulator .bonusMarker:is(.main,.friend,.lbas,.bucket,.plane) { color: var(--ui-success); }
+.sortie-simulator .bonusMarker:is(.chuuha,.fcf) { color: var(--ui-warning); }
+.sortie-simulator .bonusMarker.substrike { color: var(--ui-danger); }
+.sortie-simulator .bonusMarker.imp { color: var(--ui-accent-text); }
+.sortie-simulator .bonusMarker.overridable { opacity: 1; border-bottom: 1px dotted currentColor; }
+.sortie-simulator div.fleet:is(.main,.friend,.lbas) div.header { background: var(--ui-success-bg); color: var(--ui-success); }
+.sortie-simulator div.fleet:is(.escort,.support) div.header { background: var(--ui-selected); color: var(--ui-on-selected); }
+.sortie-simulator div.fleet:is(.enemy,.enemyEscort) div.header { background: var(--ui-danger-bg); color: var(--ui-danger); }
+.sortie-simulator #divBattles div.battleWrap:is(.raid,.air) { background: var(--ui-success-bg); color: var(--ui-success); }
+.sortie-simulator #divBattles div.battleWrap:is(.night,.imp) { background: var(--ui-selected); color: var(--ui-on-selected); }
+.sortie-simulator #divBattles div.battleWrap.substrike { background: var(--ui-danger-bg); color: var(--ui-danger); }
+.sortie-simulator #divBattles div.battleWrap.sub { background: var(--ui-muted-panel); color: var(--ui-text); }
+.sortie-simulator #divSimSlotCompare .kmAxis :is(text,text.kmAxisTitle) { fill: var(--ui-text); }
+.sortie-simulator #divSimSlotCompare .kmAxis :is(line,path) { stroke: var(--ui-chart-line); }
+.sortie-simulator .routeNode rect { fill: var(--ui-panel); stroke: var(--ui-chart-line); }
+.sortie-simulator .routeNode.start rect { fill: var(--ui-success-bg); stroke: var(--ui-success); }
+.sortie-simulator .routeNode.boss rect { fill: var(--ui-danger-bg); stroke: var(--ui-danger); }
+.sortie-simulator .routeNode.stray rect { fill: var(--ui-muted-panel); stroke: var(--ui-muted); }
+.sortie-simulator .routeNode.strayBattle rect { fill: var(--ui-warning-bg); stroke: var(--ui-warning); }
+.sortie-simulator .routeNode:is(.sel,.moving) rect { fill: var(--ui-selected); stroke: var(--ui-accent-text); }
+.sortie-simulator .routeNodeName { fill: var(--ui-text); }
+#divSimSlotCompare .kmLegend svg { display: inline-block; border: 0; background: transparent; vertical-align: middle; }
+#divSimSlotCompare [data-series="1"] { stroke-dasharray: 8 3; }
+#divSimSlotCompare [data-series="2"] { stroke-dasharray: 2 3; }
+#divSimSlotCompare [data-series="3"] { stroke-dasharray: 8 3 2 3; }
+#divSimSlotCompare [data-series="4"] { stroke-dasharray: 5 3; }
+#divSimSlotCompare [data-series="5"] { stroke-dasharray: 2 3 2 6; }
+#divSimSlotCompare [data-series="6"] { stroke-dasharray: 12 3 5 3; }
+.sortie-simulator #divFooter .divDisclaimer { color: var(--ui-muted); }
+
+.phase2-picker-detail { container-type: inline-size; }
+.phase2-picker-detail .picker-stats {
+	display: grid;
+	grid-template-columns: repeat(2,minmax(0,1fr));
+	gap: 3px 18px;
+}
+.picker-stats > div { display: flex; gap: 8px; align-items: baseline; min-inline-size: 0; }
+.picker-stats dt { overflow-wrap: anywhere; }
+.phase2-picker-detail .picker-stats dd { text-align: start; font-weight: 600; }
+.equipment-comparison table { border-spacing: 0; }
+.equipment-comparison :is(th,td) { text-align: start; padding-inline-end: 8px; font-variant-numeric: tabular-nums; }
+@container (max-width: 250px) {
+	.phase2-picker-detail .picker-stats { grid-template-columns: minmax(0,1fr); }
+}
+.inventory-confirm { display: block; margin-block: 8px; }
+.phase2-dialog.fleet-inventory-update { width: min(660px,calc(100vw - 28px)); }
+.inventory-targets { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-block: 8px; }
+.fleet-inventory-changes { max-height: min(52vh,500px); overflow: auto; margin-block: 8px; }
+.fleet-inventory-changes section { padding: 6px 8px; border-block-start: 1px solid var(--ui-line); }
+.fleet-inventory-changes h3 { margin: 0 0 4px; font-size: 14px; }
+.fleet-inventory-changes ul { list-style: none; margin: 4px 0; padding: 0 0 0 16px; }

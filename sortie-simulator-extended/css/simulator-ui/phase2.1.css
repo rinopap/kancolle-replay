@@ -1,0 +1,110 @@
+.sortie-simulator {
+	--ui-body-size: 14px;
+	--ui-control-size: 13px;
+	--ui-caption-size: 12px;
+	--ui-section-size: 16px;
+	--ui-emphasis: 600;
+	--ui-motion-short: 120ms;
+	--ui-motion-enter: 150ms;
+	--ui-control-gap: 6px;
+	--p2-toolbar: 50px;
+	--p2-tabs: 30px;
+	--p2-header: calc(var(--p2-toolbar) + var(--p2-tabs));
+}
+#divFiles .fmGlobalBar { align-items: center; gap: 3px; }
+#divFiles .fmGlobalBar :is(button, select) { flex: 0 0 auto; font-size: var(--ui-body-size); font-weight: 700; }
+#divFiles .fmGlobalBar :is(.fmBtn,.fmBurger) { height: 34px; }
+#divFiles .fmTabBar { background: #32445b; }
+.picker-top-actions { display: flex; gap: var(--ui-control-gap); padding-inline: 3px var(--ui-control-gap); }
+.picker-top-actions select { width: 136px; }
+.phase2-deck-tools textarea { min-width: 112px; height: 28px; }
+
+#divSimSlots {
+	top: calc(var(--p2-header) + 6px);
+	max-height: calc(100dvh - var(--p2-header) - 12px);
+	scrollbar-width: thin;
+}
+#divSimSlots .simSlotTab { padding: 3px 2px 5px; }
+#divSimSlots .slotSwitch { width: 100%; border-color: transparent; background: transparent; color: inherit; }
+#divSimSlots .simSlotSyncLabel { margin-top: 0; }
+.sortie-simulator div.fleetEditor .shipWrap :is(input,select) { font-size: var(--ui-control-size); }
+.sortie-simulator div.fleetEditor .shipWrap input[type=number] { font-weight: 500; font-variant-numeric: tabular-nums; }
+.sortie-simulator div.fleetEditor :is(.shipName,.equipName) input { font-weight: var(--ui-emphasis); }
+.sortie-simulator :is(.toggleHeader,.sectionHeader) { font-size: var(--ui-section-size); font-weight: 700; }
+
+.phase2-fleets {
+	container: fleet-workspace / inline-size;
+	--fleet-grid-width: 966px;
+	--fleet-editor-width: calc(var(--fleet-grid-width) + 2px);
+}
+.phase2-fleets.wideFleet { --fleet-grid-width: 1127px; }
+.phase2-fleet-editor > .fleet { box-sizing: content-box; width: var(--fleet-grid-width); }
+.phase2-fleet-tabbar { max-width: var(--fleet-editor-width); }
+.p22-fleet-count { flex: none; align-self: center; font-size: var(--ui-caption-size); font-variant-numeric: tabular-nums; }
+.p22-removal-role { display: grid; grid-template-columns: minmax(7em,1fr) minmax(0,2fr); gap: 8px; margin-block: 5px; }
+.p22-history-settings { margin-block: 8px; }
+.p22-deck-dialog table { width: 100%; table-layout: fixed; }
+.p22-deck-dialog select { max-width: 100%; }
+#divFiles .fmToast { display: flex; align-items: center; gap: 8px; }
+#divFiles .fmToast button { background: transparent; color: inherit; border-color: transparent; }
+.phase2-fleet-columns { grid-template-columns: minmax(0,var(--fleet-editor-width)) 245px; gap: 20px; }
+@container fleet-workspace (width < 1394px) {
+	.wideFleet .phase2-fleet-columns { grid-template-columns: minmax(0,var(--fleet-editor-width)); }
+	.wideFleet .phase2-deployment { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+	.wideFleet .phase2-deployment h3 { grid-column: 1 / -1; }
+}
+@container fleet-workspace (width < 1233px) {
+	.phase2-fleet-columns { grid-template-columns: minmax(0,var(--fleet-editor-width)); }
+	.phase2-deployment { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+	.phase2-deployment h3 { grid-column: 1 / -1; }
+}
+
+.picker-tabs {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 8px;
+	border-bottom: 1px solid var(--ui-line);
+	overflow-x: auto;
+	scrollbar-width: thin;
+	flex: 0 0 auto;
+}
+.phase2-selector-recent { flex: 0 0 auto; flex-wrap: nowrap; overflow: auto; scrollbar-width: thin; }
+.phase2-selector-recent > :is(button,span) { flex: none; white-space: nowrap; }
+.picker-tabs button { flex: none; white-space: nowrap; font-size: var(--ui-control-size); }
+.picker-sides { background: var(--ui-muted-panel); }
+.picker-sides span, .picker-empty { font-size: var(--ui-caption-size); color: var(--ui-muted); }
+.picker-empty { margin: 12px; }
+.picker-tabs button[aria-pressed=true], .phase2-equipment-table-head button[aria-pressed=true] {
+	background: var(--ui-selected);
+	color: var(--ui-accent-text);
+	box-shadow: inset 0 -2px var(--ui-accent);
+	font-weight: var(--ui-emphasis);
+}
+.phase2-picker-grid button > span:first-of-type { font-weight: var(--ui-emphasis); }
+.phase2-equipment-value,.phase2-equipment-table-head :is(span:not(:first-child),button) {
+	flex: 0 0 64px;
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+	box-sizing: border-box;
+}
+.phase2-equipment-table-head button {
+	font-size: var(--ui-caption-size);
+	white-space: nowrap;
+	text-align: center;
+	padding-inline: 2px;
+}
+@media (max-width: 800px) {
+	.phase2-equipment-table-head button:nth-last-child(-n+3) { display:none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.phase2-selector, #divFiles .fmDrawer { animation: sortie-reveal var(--ui-motion-enter) ease-out; }
+	.picker-tabs button, #divSimSlots .slotSwitch {
+		transition: background-color var(--ui-motion-short), color var(--ui-motion-short);
+	}
+}
+@keyframes sortie-reveal {
+	from { opacity: .82; }
+	to { opacity: 1; }
+}

@@ -1,0 +1,393 @@
+div.fleetEditor {
+	background-color: white;
+}
+div.fleetEditor div.shipWrap {
+	display: flex;
+	flex-wrap: wrap;
+	flex-basis: 0;
+}
+div.fleetEditor div.shipMain {
+	margin-left: 1px;
+	width: 160px;
+	background-color: #EDE6D8;
+}
+div.fleetEditor div.shipMain.even {
+	background-color: #F4F0EC;
+}
+div.fleetEditor div.shipHeader {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+}
+div.fleetEditor div.shipName {
+	display: flex;
+}
+div.fleetEditor div.shipName input {
+	width: 140px;
+	cursor: pointer;
+}
+div.fleetEditor div.shipBanner img {
+	cursor: move;
+}
+div.fleetEditor div.delete {
+	width: 20px;
+	text-align: center;
+}
+div.fleetEditor div.delete:hover {
+	cursor: pointer;
+	background-color: #FFA0A0;
+}
+div.fleetEditor div.shipStatWrap {
+	display: flex;
+	flex-wrap: wrap;
+}
+div.fleetEditor div.shipStatWrap img {
+	vertical-align: middle;
+}
+div.fleetEditor div.statWide {
+	display: flex;
+	width: 160px;
+}
+div.fleetEditor div.statWide input[type=number] {
+	width: 80px;
+	margin-left: auto;
+	align-self: center;
+}
+div.fleetEditor div.statHalf {
+	margin: 0 1px;
+}
+div.fleetEditor div.statHalf input[type=number] {
+	width: 60px;
+}
+div.fleetEditor div.statHalf span {
+	margin-left: 5px;
+	color: var(--ui-accent-text,darkblue);
+}
+div.fleetEditor span.statBonus {
+	color: var(--ui-success,#0C8E92) !important;
+	font-size: .8em;
+}
+div.fleetEditor span.statBonus.negative {
+	color: var(--ui-danger,red) !important;
+}
+div.fleetEditor span.statDebuff {
+	color: var(--ui-danger,darkred);
+}
+div.fleetEditor input.unknownHigh {
+	background-color: #FF8080;
+}
+div.fleetEditor input.unknownMed {
+	background-color: #FFD280;
+}
+div.fleetEditor input.changed {
+	background-color: yellow;
+}
+div.fleetEditor div.bonusWrap {
+	font-size: 14px;
+}
+div.fleetEditor div.bonusWrap span {
+	text-decoration: underline;
+	cursor: help;
+}
+div.fleetEditor input.damage.light {
+	background-color: #FFFF80;
+}
+div.fleetEditor input.damage.medium {
+	background-color: #FFD280;
+}
+div.fleetEditor input.damage.heavy {
+	background-color: #FF8080;
+}
+div.fleetEditor input.morale.sparkled {
+	background-color: #FFFF80;
+}
+div.fleetEditor input.morale.orange {
+	background-color: #FFD280;
+}
+div.fleetEditor input.morale.red {
+	background-color: #FF8080;
+}
+
+div.fleetEditor div.equipWrap > div {
+	border-bottom: 1px solid grey;
+}
+div.fleetEditor div.equipName {
+	display: flex;
+}
+div.fleetEditor div.equipName input {
+	width: 140px;
+	cursor: pointer;
+}
+div.fleetEditor div.equipOptions {
+	display: flex;
+	height: 24px;
+}
+div.fleetEditor div.equipOptions img.equipIcon {
+	position: absolute;
+	width: 24px;
+	height: 24px;
+	cursor: move;
+}
+div.fleetEditor div.equipOptions input.equipCarry {
+	width: 40px;
+}
+div.fleetEditor div.equipOptions select.equipRank {
+	width: 40px;
+}
+div.fleetEditor div.equipOptions div.equipLevel {
+	margin-left: auto;
+}
+div.fleetEditor div.equipOptions div.equipLevel select {
+	height: 100%;
+	width: 40px;
+}
+div.fleetEditor div.equipOptions div.equipLevel span {
+	color: #45A9A5;
+	font-size: 12px;
+}
+div.fleetEditor div.equipOptions .rankBlue {
+	color: #4A84B5;
+}
+div.fleetEditor div.equipOptions .rankGold {
+	color: #D49C0A;
+}
+
+div.fleetEditorAddl {
+	display: flex;
+	align-items: center;
+}
+div.fleetEditorAddl label {
+	display: flex;
+	align-items: center;
+	margin-right: 20px;
+}
+div.fleetEditorAddl img {
+	margin: 0 2px;
+}
+div.fleetEditorAddl > :last-child {
+	margin: 5px;
+	margin-left: auto;
+}
+
+#divFleetEditorFleet {
+	display: flex;
+	align-items: center;
+}
+#divFleetEditorForm, #divFleetEditorType {
+	margin: 10px;
+	margin-right: 20px;
+	display: flex;
+}
+#divFleetEditorForm label, #divFleetEditorType label {
+	margin-right: 5px;
+	display: flex;
+	align-items: center;
+}
+
+#divFleetEditorImport {
+	display: flex;
+	margin-bottom: 5px;
+}
+#divFleetEditorImport > div {
+	width: 240px;
+}
+#divFleetEditorImport > div.importPreset {
+	width: 204px;
+}
+#divFleetEditorImport > div.importOther {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	justify-content: space-evenly;
+	width: 120px;
+}
+div.fleetEditor div.importBottom :last-child {
+	margin-left: auto;
+}
+#divFleetEditorImport div.headerImport {
+	display: flex;
+	align-items: center;
+	width: 160px;
+}
+#divFleetEditorImport div.headerSubImport {
+	font-weight: bold;
+}
+#divFleetEditorImport textarea {
+	resize: none;
+}
+
+#divAdditionalStatsMain {
+	min-width: 1000px;
+}
+div.additionalStatsMain {
+	width: fit-content;
+	height: 500px;
+	background-color: #DDEEFF;
+	border: 1px solid transparent;
+	box-shadow: 0 0 5px black;
+	padding: 5px;
+	overflow-y: scroll;
+	font-family: Verdana,Arial,sans-serif;
+	font-size: 12px;
+}
+div.additionalStatsMain table {
+	font-family: Verdana,Arial,sans-serif;
+	font-size: 12px;
+}
+div.additionalStatsMain td {
+	vertical-align: top;
+}
+div.additionalStatsMain div.sub {
+	margin-left: 16px;
+}
+
+#divShellOrderMain {
+	min-width: 800px;
+	background-color: #DDEEFF;
+	border: 1px solid transparent;
+	box-shadow: 0 0 5px black;
+	padding: 20px;
+}
+#divShellOrderMain div.tabButtons {
+	display: flex;
+}
+#divShellOrderMain div.tabButtons > div {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 80px;
+	height: 30px;
+	background-color: #C0D0E0;
+	cursor: pointer;
+}
+#divShellOrderMain div.tabButtons > div.selected {
+	background-color: #88BBEE;
+}
+#divShellOrderMain div.orderList {
+	max-height: 160px;
+	overflow-y: scroll;
+}
+
+#divKC3ProfileHelp {
+	padding: 30px;
+	font-size: 18px;
+	font-family: Verdana,Arial,sans-serif;
+	background-color: #DDEEFF;
+	box-shadow: 0 0 5px black;
+}
+#divKC3ProfileHelp > div {
+	margin-bottom: 10px;
+}
+#divKC3ProfileHelp span.bold {
+	font-weight: bold;
+}
+
+div.iconOverlay {
+	position: absolute;
+	width: 160px;
+}
+div.iconOverlay .exclamation {
+	text-shadow: white -1px -1px 0, white -1px 1px 0, white 1px -1px 0, white 1px 1px 0;
+	padding-right: 5px;
+	margin-top: -2px;
+	margin-right: 3px;
+	text-align: right;
+	font-weight: bold;
+	font-size: 24px;
+}
+div.iconOverlay .exclamation.high {
+	color: red;
+}
+div.iconOverlay .exclamation.med {
+	color: orange;
+}
+div.iconOverlay .circle {
+	text-shadow: black -1px -1px 0, black -1px 1px 0, black 1px -1px 0, black 1px 1px 0;
+	padding-right: 5px;
+	text-align: right;
+	color: yellow;
+}
+div.iconOverlay .debuff {
+	padding: 2px;
+	text-align: right;
+}
+
+#divPlaneBonus input[type=number] {
+	width: 80px;
+}
+#divPlaneBonus td {
+	text-align: center;
+}
+#divPlaneBonus .bonusHeader {
+	text-wrap: nowrap;
+}
+#divPlaneBonus .equipHeader {
+	display: flex;
+	align-items: center;
+	height: 100%;
+}
+#divPlaneBonus img.equipIcon {
+	width: 24px;
+	height: 24px;
+}
+#divPlaneBonus img.equipIcon.top {
+	position: absolute;
+}
+#divPlaneBonus .equipName {
+	font-size: 10px;
+	margin-left: 5px;
+	max-width: 100px;
+}
+#divPlaneBonusTotals {
+	margin-top: 20px;
+	display: flex;
+	align-items: end;
+	gap: 30px;
+}
+#divPlaneBonusTotals th, #divPlaneBonusTotals td {
+	padding: 0 10px;
+}
+#divPlaneBonusNotes {
+	margin-bottom: 20px;
+}
+.presetMapWrap {
+	margin-top: 6px;
+}
+.presetMap {
+	position: relative;
+	width: 480px;
+	max-width: 100%;
+	aspect-ratio: 300 / 180;
+	background-size: cover;
+	background-position: center;
+	border: 1px solid #999;
+}
+.presetMapNode {
+	position: absolute;
+	transform: translate(-50%,-50%);
+	width: 22px;
+	height: 22px;
+	line-height: 22px;
+	text-align: center;
+	font-size: 12px;
+	font-weight: bold;
+	border-radius: 50%;
+	background-color: rgba(255,255,255,0.85);
+	border: 2px solid #3366cc;
+	color: #333;
+	cursor: pointer;
+}
+.presetMapNode:hover {
+	background-color: #fff;
+}
+.presetMapNodeActive {
+	background-color: #ffcc00;
+	border-color: #cc6600;
+}
+.presetMapNodeDisabled {
+	border-color: #999;
+	color: #999;
+	cursor: default;
+	opacity: 0.5;
+}

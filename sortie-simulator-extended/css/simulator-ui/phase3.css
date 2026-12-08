@@ -1,0 +1,199 @@
+.sortie-simulator {
+	--p3-tap: 44px;
+	--p3-edge: 8px;
+	--p3-dialog-gap: 12px;
+}
+#divFiles .p3-more, #divFiles .p3-drawer-scrim, #divFiles .p3-run-stop,
+#divFiles .p3-row-actions, .p3-detail-button, .p3-detail-actions, .p3-route-controls, .p3-editor-import-toggle { display: none; }
+#divFiles .fmCtx button {
+	display:block; width:100%; text-align:start; border:0; border-radius:0;
+	background:var(--ui-panel); color:var(--ui-text);
+}
+#divFiles .fmCtx button:hover { background:var(--ui-hover); }
+#divFiles .fmCtx button.ui-danger { color:var(--ui-danger); }
+.p3-extra-tools { display: contents; }
+.p3-picker-row { display: contents; }
+.p3-palette-change .sortie-simulator *,
+.p3-palette-change .sortie-simulator *::before,
+.p3-palette-change .sortie-simulator *::after { transition: none !important; }
+.phase2-selector.p3-detail-open .p3-detail-actions { display:flex; gap:6px; flex-wrap:wrap; margin-block:6px; }
+.p3-run-controls { flex: none; padding-inline-end: var(--ui-control-gap); }
+.p3-scroll-region { max-inline-size: 100%; overflow: auto; }
+.sortie-simulator :is(#divBattles,#divResults,.routeScroll,.battleNext) { max-inline-size: 100%; box-sizing: border-box; }
+.sortie-simulator div.fleet { max-inline-size: 100%; box-sizing:border-box; }
+.sortie-simulator .phase2-fleet-editor > .fleet { max-inline-size: none; box-sizing:content-box; }
+.sortie-simulator #divBattles .battleNext input { max-inline-size: 100%; }
+.sortie-simulator .fleetCompAdd { max-inline-size: 100%; }
+.sortie-simulator .phase2-deployment { min-inline-size: 0; }
+.sortie-simulator :where(textarea,input[type=file],select) { max-inline-size: 100%; }
+#divMain, #divPlayer, #divResultsOuter, .phase2-manager-transfer { min-inline-size: 0; }
+.sortie-simulator .fmToast { max-inline-size: calc(100% - 2 * var(--p3-edge)); box-sizing: border-box; overflow-wrap: anywhere; }
+.sortie-simulator .p3-image-combined { display:none; }
+.p3-export .sortie-simulator #divResults { inline-size:max-content; max-inline-size:none; }
+.p3-export .sortie-simulator .divResultColsWrap { flex-wrap:nowrap; }
+.p3-export .sortie-simulator #divResults .resultCol { overflow:visible; max-inline-size:none; }
+
+@media (max-width: 1240px) {
+	.sortie-simulator .fleet :is(.iconsWrap,.fleetTypes),
+	.sortie-simulator #divBattles :is(.settings > div,.nodeTypeWrap,.formationsWrap,.extra) { flex-wrap: wrap; }
+	.sortie-simulator :is(.fleetComp,.fleetCompAdd,.divCompsWrap,.divResultColsWrap) { flex-wrap: wrap; }
+	.sortie-simulator #divSettings .collapseButton { max-inline-size: 100%; box-sizing: border-box; height: auto; }
+}
+
+@container fleet-workspace (width < 950px) {
+	.sortie-simulator .phase2-fleet-editor > .fleet { width: auto; box-sizing: border-box; }
+	.phase2-fleet-editor .fleetEditor .shipWrap { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+	.phase2-fleet-editor .fleetEditor .shipMain { width:auto; min-width:0; padding:4px; margin:0; box-sizing:border-box; }
+	.phase2-fleet-editor .fleetEditor .statWide { width:auto; }
+}
+@container fleet-workspace (width < 600px) {
+	.phase2-fleet-editor .fleetEditor .shipWrap { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container fleet-workspace (width < 430px) {
+	.phase2-fleet-editor .fleetEditor .shipWrap { grid-template-columns:minmax(0,1fr); }
+}
+
+@media (max-width: 1000px), (max-width: 1100px) and (pointer: coarse) {
+	.sortie-simulator {
+		--p2-toolbar: calc(48px + env(safe-area-inset-top));
+		--p2-tabs: 40px;
+	}
+	#divMain { padding-inline: 0; }
+	#divFiles :is(.fmGlobalBar,.fmTabBar) { left: 0; width: 100%; box-sizing: border-box; }
+	#divFiles .fmGlobalBar {
+		padding: env(safe-area-inset-top) max(4px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left));
+		overflow: visible; gap: 3px;
+	}
+	#divFiles .fmGlobalBar :is(.fmBtn,.fmBurger,.ui-primary) {
+		height: var(--p3-tap);
+		padding-inline: 6px;
+		min-width: 28px;
+		white-space: nowrap;
+		font-size: 13px;
+	}
+	#divFiles .fmGlobalBar .fmBurger { width: 38px; }
+	#divFiles .fmGlobalBar .p3-more { display: block; }
+	.p3-extra-tools {
+		display: none; position: absolute; inset: 100% var(--p3-edge) auto auto; z-index: 2;
+		box-sizing: border-box; width: min(440px,calc(100vw - 2 * var(--p3-edge)));
+		max-height: calc(var(--p3-visible-height,100dvh) - var(--p2-toolbar) - var(--p3-edge)); overflow: auto;
+		background: var(--ui-toolbar); color: var(--ui-toolbar-text);
+		border: 1px solid var(--ui-control-line); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow);
+		padding: var(--p3-edge); gap: 5px;
+	}
+	.p3-extra-tools.open { display: flex; flex-wrap: wrap; }
+	.p3-extra-tools :is(.phase2-deck-tools,.picker-top-actions) { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; padding: 0; }
+	.p3-extra-tools .phase2-deck-tools textarea { flex: 1 0 100%; min-width: 0; height: 44px; }
+	.p3-extra-tools .picker-top-actions select { min-height: 36px; width: 100%; }
+	.p3-run-controls { margin-inline-start: auto; padding: 0; }
+	.p3-run-controls:has(.p3-run-stop) .ui-primary { display: none; }
+	#divFiles .p3-run-controls .p3-run-stop { display: block; min-height: 40px; }
+	#divFiles .fmGlobalBar:has(.p3-extra-tools.open) { z-index: 112; }
+	#divFiles .fmTabClose { display: grid; place-items: center; min-width: 24px; min-height: 28px; }
+	#divFiles .p3-drawer-scrim {
+		display: block; position: fixed; inset: 0; z-index: 129; background: #0008;
+		border: 0; border-radius: 0;
+	}
+	#divFiles .fmDrawer { width: min(340px,calc(100% - 22px)); padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
+	#divFiles .fmDrawerHead { height: auto; min-height: 44px; }
+	#divFiles :is(.fmTools button,.fmTree .fmRow) { min-height: 30px; }
+	#divFiles .p3-row-actions { display:inline-grid; place-items:center; min-inline-size:32px; min-block-size:32px; margin-inline-start:auto; }
+	#divFiles .fmCtx { max-width: calc(100% - 16px); max-height: 82dvh; overflow: auto; }
+	#divSimSlots {
+		position: static; display: flex; align-items: stretch; width: auto; max-height: none;
+		overflow: auto hidden; margin-block: 0 8px; border: 1px solid var(--ui-line);
+		border-radius: var(--ui-radius); scroll-padding-inline: var(--p3-edge);
+	}
+	#divSimSlots .simSlotHeader { display: grid; align-items: center; padding-inline: 5px; }
+	#divSimSlots .simSlotTab { flex: 0 0 max-content; padding: 1px 4px 2px; }
+	#divSimSlots .slotSwitch { min-height: 30px; font-size: 13px; }
+	#divSimSlots .simSlotSyncLabel { font-size: 10px; }
+	.phase2-fleet-tabbar { max-inline-size: 100%; }
+	.phase2-fleet-tabbar .phase2-fleet-tabs { flex: 1 1 auto; }
+	.phase2-deployment { grid-template-columns: repeat(auto-fit,minmax(min(100%,185px),1fr)); }
+	.sortie-simulator div.fleet { width: 100%; }
+	.sortie-simulator :is(.fleetEditorAddl,#divFleetEditorImport,#divFleetEditorFleet,#divFleetEditorForm,.fleetComp,.fleetCompAdd) { flex-wrap: wrap; }
+	.sortie-simulator #divFleetEditorImport input[type=text] { box-sizing:border-box; width:100%; }
+	.sortie-simulator .p3-editor-import-toggle { display:block; margin:4px; min-height:36px; }
+	.sortie-simulator #divFleetEditorImport:not(.p3-import-expanded):not(:focus-within) { display:none; }
+	.sortie-simulator :is(#divBattles,.fleetCompAdd,.battleWrap,.divResultColsWrap,#divSettings,.routePanel,.divBranches) { min-width: 0; width: auto; }
+	.sortie-simulator #divBattles .divBranches { max-width: 100%; }
+	.sortie-simulator #divBattles .settings label { white-space: normal; }
+	.sortie-simulator .routeScroll, #divSimSlotCompare .kmChart { overscroll-behavior-inline: contain; }
+	.sortie-simulator .routeSvg { touch-action: pan-x pan-y pinch-zoom; }
+	.p3-route-controls { display:flex; flex-wrap:wrap; gap:4px; margin-block:6px; }
+	.p3-route-controls button { min-width:32px; min-height:32px; }
+	.sortie-simulator :is(#divResultsOuter,#divSimSlotCompare,.phase2-manager-table) { overflow-wrap: anywhere; }
+	#divResults { width: 100%; }
+	.sortie-simulator .p3-image-combined { display:inline-flex; }
+	#divResults .divResultColsWrap { gap: 8px; }
+	#divResults .resultCol { margin-inline-end: 0; max-inline-size: 100%; overflow-x: auto; }
+	#divSimSlotCompare > div, .phase2-manager-table { overscroll-behavior-inline: contain; }
+	#divSimSlotCompare .kmSvg { touch-action: pan-x pan-y pinch-zoom; }
+	.sortie-simulator #divSimStats .rtaOptions { display: inline-flex; flex-wrap: wrap; align-items: center; }
+	.sortie-simulator :is(.phase2-dialog,.modalContent > div:not([tabindex])) { max-inline-size: calc(100vw - 2 * var(--p3-edge)); }
+	.phase2-dialog :is(p,li,td,th) { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 600px) {
+	.phase2-fleet-tabbar { flex-wrap:wrap; }
+	.phase2-fleet-tabbar .phase2-fleet-tabs { flex: 1 0 100%; }
+	.phase2-fleet-tabbar > button { min-height: 32px; }
+	.sortie-simulator #divMain .fleetEditor .shipMain { box-sizing:border-box; }
+	.sortie-simulator .fleetEditor :is(.shipName input,.equipName input) { width:auto; min-width:0; flex:1; }
+	.sortie-simulator :is(#divFleetEditorImport,.fleetEditorWrap) > * { min-width:0; max-width:100%; }
+	.sortie-simulator .phase2-dialog { padding-inline: var(--p3-dialog-gap); }
+	.sortie-simulator .application-settings { padding-inline: 0; }
+	.phase2-stock-overview, .phase2-settings-options { grid-template-columns: minmax(0,1fr); }
+	.phase2-manager-transfer, .phase2-manager-transfer > * { min-width:0; max-width:100%; }
+	.phase2-manager-transfer .phase2-manager-table { max-width: 100%; }
+	.phase2-manager-table table { min-width: max-content; }
+	.phase2-dialog :is(.inventory-targets,.settings-choice,.phase2-manager-actions) { gap: 6px; }
+	.sortie-simulator .modalContent > div:not([tabindex]) {
+		box-sizing: border-box; max-block-size: calc(var(--p3-visible-height,100dvh) - 2 * var(--p3-edge));
+		overflow: auto; overscroll-behavior: contain;
+	}
+	.sortie-simulator .modalContent :is(input[type=text],input[type=search],textarea) { font-size:16px; }
+}
+@media (max-width: 660px), (pointer: coarse) {
+	.sortie-simulator .modalContent { top:calc(var(--p3-visible-top,0px) + var(--p3-visible-height,100dvh)/2); }
+	.sortie-simulator .phase2-dialog { max-block-size:calc(var(--p3-visible-height,100dvh) - 2 * var(--p3-edge)); }
+	.phase2-selector :is(.phase2-selector-tools,.phase2-selector-filters,.phase2-selector-recent,.picker-tabs) { flex-shrink:0; }
+	.phase2-selector .p3-picker-row { display:flex; min-width:0; align-items:stretch; height:var(--row-height); }
+	.phase2-picker-grid .p3-picker-row > button[role=option] { flex:1; min-width:0; }
+	.phase2-picker-grid .p3-picker-row > .p3-detail-button {
+		display:grid; place-items:center; flex:0 0 44px; padding:0;
+		color:var(--ui-accent-text); border-inline-start:1px solid var(--ui-control-line); font-weight:700;
+	}
+	.phase2-selector .phase2-selector-recent { flex-wrap:nowrap; overflow:auto hidden; white-space:nowrap; }
+	.phase2-selector .phase2-selector-recent button { flex:none; }
+	.sortie-simulator .picker-tabs button { min-height: 26px; }
+}
+@media (max-width: 660px) {
+	.sortie-simulator .phase2-selector {
+		width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+		height: calc(var(--p3-visible-height,100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+		border-radius:0;
+	}
+	.phase2-selector .phase2-selector-tools { max-block-size:calc(var(--p3-visible-height,100dvh)*.32); overflow:auto; }
+	.phase2-selector .phase2-selector-tools input[type=search] { flex:1 0 100%; font-size:16px; min-width:0; }
+	.phase2-selector .phase2-selector-filters { max-block-size:calc(var(--p3-visible-height,100dvh)*.18); }
+	.phase2-selector .picker-tabs { overflow-x:auto; flex-wrap:nowrap; }
+	.phase2-selector .picker-tabs button { white-space:nowrap; }
+	.phase2-selector .phase2-selector-body { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
+	.phase2-selector:not(.p3-detail-open) .phase2-picker-detail,
+	.phase2-selector.p3-detail-open > :is(.phase2-selector-tools,.picker-tabs,.phase2-selector-filters,.phase2-selector-recent,.phase2-selector-footer),
+	.phase2-selector.p3-detail-open .phase2-picker-list { display:none; }
+	.phase2-selector .phase2-picker-detail { border:0; }
+	.phase2-selector .p3-detail-actions button { min-height:44px; }
+	.phase2-selector .phase2-equipment-table-head { overflow-x:auto; }
+	.phase2-selector .phase2-equipment-value { display:none; }
+}
+@media (pointer: coarse) {
+	.sortie-simulator :is(.phase2-fleet-actions,.phase2-selector-tools,.fleet-inventory-update,.phase2-manager-actions,.settings-choice) button { min-height: 32px; }
+	.sortie-simulator :is(button,input,select,textarea,a) { scroll-margin-block: var(--p2-header) 16px; }
+	.sortie-simulator :is(.fleetEditor,.phase2-dialog) :is(input[type=number],select) { min-height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.sortie-simulator *, .sortie-simulator *::before, .sortie-simulator *::after { scroll-behavior: auto !important; }
+}
