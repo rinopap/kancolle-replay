@@ -4,7 +4,7 @@
 	--p3-dialog-gap: 12px;
 }
 #divFiles .p3-more, #divFiles .p3-drawer-scrim, #divFiles .p3-run-stop,
-#divFiles .p3-row-actions, .p3-detail-button, .p3-detail-actions, .p3-route-controls, .p3-editor-import-toggle { display: none; }
+#divFiles .p3-row-actions, .p3-detail-actions, .p3-route-controls, .p3-editor-import-toggle { display: none; }
 #divFiles .fmCtx button {
 	display:block; width:100%; text-align:start; border:0; border-radius:0;
 	background:var(--ui-panel); color:var(--ui-text);
@@ -12,7 +12,12 @@
 #divFiles .fmCtx button:hover { background:var(--ui-hover); }
 #divFiles .fmCtx button.ui-danger { color:var(--ui-danger); }
 .p3-extra-tools { display: contents; }
-.p3-picker-row { display: contents; }
+.phase2-selector .p3-picker-row { display:flex; min-width:0; align-items:stretch; height:var(--row-height); }
+.phase2-picker-grid .p3-picker-row > button[role=option] { flex:1; min-width:0; }
+.phase2-picker-grid .p3-picker-row > .p3-detail-button {
+	display:grid; place-items:center; flex:0 0 2rem; padding:0;
+	color:var(--ui-accent-text); border-inline-start:1px solid var(--ui-control-line); font-weight:700;
+}
 .p3-palette-change .sortie-simulator *,
 .p3-palette-change .sortie-simulator *::before,
 .p3-palette-change .sortie-simulator *::after { transition: none !important; }
@@ -156,15 +161,10 @@
 	.sortie-simulator .modalContent :is(input[type=text],input[type=search],textarea) { font-size:16px; }
 }
 @media (max-width: 660px), (pointer: coarse) {
+	.phase2-picker-grid .p3-picker-row > .p3-detail-button { flex-basis:44px; }
 	.sortie-simulator .modalContent { top:calc(var(--p3-visible-top,0px) + var(--p3-visible-height,100dvh)/2); }
 	.sortie-simulator .phase2-dialog { max-block-size:calc(var(--p3-visible-height,100dvh) - 2 * var(--p3-edge)); }
 	.phase2-selector :is(.phase2-selector-tools,.phase2-selector-filters,.phase2-selector-recent,.picker-tabs) { flex-shrink:0; }
-	.phase2-selector .p3-picker-row { display:flex; min-width:0; align-items:stretch; height:var(--row-height); }
-	.phase2-picker-grid .p3-picker-row > button[role=option] { flex:1; min-width:0; }
-	.phase2-picker-grid .p3-picker-row > .p3-detail-button {
-		display:grid; place-items:center; flex:0 0 44px; padding:0;
-		color:var(--ui-accent-text); border-inline-start:1px solid var(--ui-control-line); font-weight:700;
-	}
 	.phase2-selector .phase2-selector-recent { flex-wrap:nowrap; overflow:auto hidden; white-space:nowrap; }
 	.phase2-selector .phase2-selector-recent button { flex:none; }
 	.sortie-simulator .picker-tabs button { min-height: 26px; }
