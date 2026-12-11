@@ -119,7 +119,7 @@ var UI_MAIN = Vue.createApp({
 		deckText: '',
 		deckPlan: null,
 		deckOutput: null,
-		deckError: '',
+		deckError: '', deckBusy:false, deckDirect:false, deckGeneration:0, deckHistory:null,
 		formationNames: {
 			1:['Line ahead','単縦陣'],2:['Double line','複縦陣'],3:['Diamond','輪形陣'],
 			4:['Echelon','梯形陣'],5:['Line abreast','単横陣'],6:['Vanguard','警戒陣'],
@@ -356,6 +356,7 @@ var UI_MAIN = Vue.createApp({
 			this.settings.mechanics.push({ key: obj.key, name: obj.name, enabled: true, hide: !!obj.hide });
 		}
 		this.addNewBattle();
+		if(/^\?s=[A-Za-z0-9_-]{1,128}$/.test(location.search)){this.deckText=location.href;this.deckDirect=true;}
 		
 		COMMON.BONUS_MANAGER.init(this);
 		
@@ -553,10 +554,10 @@ var UI_MAIN = Vue.createApp({
 			return this.results.active && (!this.resultInput || this.resultInput !== this.deploymentInputKey());
 		},
 		canUndo: function() {
-			return this.undoStack.length > 1 || (this.undoStack.length == 1 && this.undoStack[0] != this._undoSnapshotNow());
+			return (this.deckHistory && !this.deckHistory.redo) || this.undoStack.length > 1 || (this.undoStack.length == 1 && this.undoStack[0] != this._undoSnapshotNow());
 		},
 		canRedo: function() {
-			return this.redoStack.length > 0;
+			return !!this.deckHistory?.redo || this.redoStack.length > 0;
 		},
 		simSlotCompareCols: function() {
 			return this.simSlots.map((slot,ind) => ({
@@ -1130,22 +1131,34 @@ var UI_MAIN = Vue.createApp({
 			if (!this.canSim || (event && (event.shiftKey || COMMON.isComposingKey(event)))) return;
 			event?.preventDefault();
 			this.deckError = '';
-			if (!this.deckText.trim()) return;
+			if (!this.deckText.trim() || this.deckBusy) return;
+			if (/^https?:/i.test(this.deckText.trim())) {this.prepareSharedRoute();return;}
 			try {
-				const raw = SORTIE_RELEASE.parseImport(this.deckText);
+				const warnings=new Set();
+				const source=SORTIE_RELEASE.parseImport(this.deckText);
+				if(!isDeckRecord(source))throw Error('JSON object / オブジェクトが必要');
+				const metadata=Object.fromEntries(Object.entries(source).filter(([k])=>!/^[fa][1-4]$/.test(k)));
+				const raw=SORTIE_IMPORT.deck(metadata,warnings);
+				for(const k of ['f1','f2','f3','f4','a1','a2','a3']){
+					if(source[k]==null)continue;
+					try{raw[k]=SORTIE_IMPORT.deck({[k]:source[k],t:source.t},warnings)[k];}
+					catch(e){warnings.add(e.message);}
+				}
+				raw.t??=raw.f1?.t;
 				if (!isDeckRecord(raw)) throw new Error();
 				const rows = [];
 				for (let i=1; i<=4; i++) {
 					const key='f'+i;
 					if (!Object.hasOwn(raw,key) || raw[key]==null) continue;
 					if (!isDeckRecord(raw[key])) throw new Error();
-					const ships=Object.entries(raw[key]).filter(([name])=>name!=='name');
+					const name=raw[key].name;
+					const ships=Object.entries(raw[key]).filter(([name])=>/^s[1-7]$/.test(name));
 					if (ships.some(([slot,ship])=>!/^s[1-7]$/.test(slot) || (ship!=null && !validDeckShip(ship)))) throw new Error();
 					raw[key]=Object.fromEntries(ships.filter(([,ship])=>ship!=null));
 					if (!Object.keys(raw[key]).length) continue;
 					const parsed = CONVERT.deckbuilderToSaveFleet(raw,i);
 					if (parsed.ships.some(ship => ship?.equips.length>6)) throw new Error();
-					rows.push({key,index:i,fleet:parsed,target:'',role:'',enabled:COMMON.APP_PREFS.values.deckAll||!rows.length});
+					rows.push({key,name,index:i,fleet:parsed,target:'',role:'',enabled:COMMON.APP_PREFS.values.deckAll||!rows.length});
 				}
 				if (Object.keys(raw).some(key=>/^[fa]\d+$/.test(key) && !/^(f[1-4]|a[1-3])$/.test(key))) throw new Error();
 				for (const key of ['a1','a2','a3']) {
@@ -1153,22 +1166,69 @@ var UI_MAIN = Vue.createApp({
 					if (base!=null && (!isDeckRecord(base) || !validDeckEquipment(base.items,/^i[1-4]$/))) throw new Error();
 				}
 				const bases = ['a1','a2','a3'].some(key => !!raw[key]) ? CONVERT.deckbuilderToSaveLBAS(raw) : null;
-				if (!rows.length && !bases) throw new Error();
+				if (!rows.length && !bases && !raw.s) throw Error([...warnings].join(' / '));
 				const main = rows.find(row=>row.key==='f1');
 				const explicit=raw.t==null ? undefined : +raw.t;
 				const type=main?.fleet.type===7 ? 7 : [0,7,1,2,3].includes(explicit) ? explicit : this.deployment.type;
 				const plan={rows,bases,importBases:!!bases,importRoles:true,type};
+				if(raw.s){try{plan.route={battles:SORTIE_IMPORT.cells(raw.s),startBranches:[],startRoute:{nextOff:false,x:null,y:null}};plan.map=raw.s.a+'-'+raw.s.i;plan.importRoute=true;}catch(error){warnings.add(error.message);}}
+				plan.fileName=COMMON.UI_FILES?.nodeById(COMMON.UI_FILES.activeId)?.name;if(!rows.length&&!bases&&!plan.route)throw Error([...warnings].join(' / '));plan.warnings=[...warnings];plan.hqlv=raw.hqlv;plan.rename=true;plan.stamp=this.importStamp();plan.detach=false;
 				this.resetDeckAssignments(plan);
 				this.deckPlan=plan;
-			} catch {
-				this.deckError = this.$t('p21_unsupported_or_invalid_deckbuilder_data');
+			} catch (error) {
+				this.deckPlan=null;this.deckError = error.message || this.$t('p21_unsupported_or_invalid_deckbuilder_data');
 			}
+		},
+		importStamp() {
+			const fm=COMMON.UI_FILES;
+			return JSON.stringify([this.simSlotActive,fm?.activeId,fm?.nodeById(fm.activeId)?.revision,COMMON.INVENTORY.versions(),this.simSlots.map(s=>s.enemySync),this._snapshotSlotSave(),this.settingsFCF]);
+		},
+		cancelImport() {this.deckDirect=false;this.deckGeneration++;this._routeAbort?.abort();this.deckBusy=false;this.deckPlan=null;this.deckText='';this.deckError='';},
+		reviewRouteInA(){
+			const plan=this.deckPlan;if(!this.canSim||!plan?.importRoute||this.importStamp()!==plan.stamp)return;
+			this.onclickSimSlot(0);this.$nextTick(()=>{this.deckPlan={...plan,rows:[],bases:null,importBases:false,importRoles:false,detach:false,type:this.deployment.type,stamp:this.importStamp()};});
+		},
+		async importDeckFile(event) {
+			const file=event.target.files[0];event.target.value='';if(!file)return;
+			const generation=++this.deckGeneration,stamp=this.importStamp();
+			try{SORTIE_RELEASE.checkFile(file);const text=await file.text();if(generation!==this.deckGeneration||stamp!==this.importStamp())return;this.deckText=text;this.prepareDeckBuilder();}catch(e){this.deckError=e.message;}
+		},
+		async prepareSharedRoute() {
+			this.deckDirect=false;
+			const generation=++this.deckGeneration,stamp=this.importStamp(),source=this.deckText;
+			const controller=new AbortController();this._routeAbort=controller;this.deckBusy=true;
+			const timer=setTimeout(()=>controller.abort(),12000);
+			try{
+				const input=SORTIE_IMPORT.sharedURL(source.trim());
+				const payload=input.backup??await SORTIE_IMPORT.fetchBackup(input.token,controller.signal);
+				const bytes=COMMON.base64ToArrayBuffer(payload.trim());
+				const route=readSharedRoute(SORTIE_RELEASE.parseImport(await SORTIE_RELEASE.decodeBackup('link',bytes)));
+				if(generation!==this.deckGeneration)return;
+				if(source!==this.deckText||stamp!==this.importStamp())throw Error('Input changed / 再確認してください');
+				this.deckPlan={fileName:COMMON.UI_FILES?.nodeById(COMMON.UI_FILES.activeId)?.name,rows:[],type:this.deployment.type,route,importRoute:true,importRoles:false,detach:false,stamp,warnings:[]};
+			}catch(e){if(generation===this.deckGeneration)this.deckError=e.name==='AbortError'?'Timeout / タイムアウト':e.message==='Failed to fetch'?'Network or CORS / 通信またはCORSエラー':e.message;}
+			finally{clearTimeout(timer);if(generation===this.deckGeneration)this.deckBusy=false;}
+		},
+		restoreDeckImport() {
+			const h=this.deckHistory;if(!h||!this.canSim||this.importStamp()!==h.stamp){this.deckError='State changed / 状態が変更されています';return;}
+			const next=this.deckState();
+			Object.assign(this,h.state.values);COMMON.ID_GEN.setInit('battle',Math.max(...this.battles.map(b=>b.id)));this.simSlots[this.simSlotActive].enemySync=h.state.sync;
+			this.invalidateDeckResults(h.route);this.deckHistory={state:next,route:h.route,redo:!h.redo,stamp:this.importStamp()};
+		},
+		deckState() {
+			return {values:JSON.parse(JSON.stringify({fleetWorkspace:this.fleetWorkspace,landBases:this.landBases,battles:this.battles,startBranches:this.startBranches,startRoute:this.startRoute})),sync:this.simSlots[this.simSlotActive].enemySync};
+		},
+		invalidateDeckResults(route) {
+			this.onclickClear();
+			if(route && !this.simSlotActive)for(const slot of this.simSlots.slice(1))if(slot.enemySync){slot.results=null;slot.summary=null;}
 		},
 		applyDeckBuilder() {
 			const plan = this.deckPlan;
 			if (!plan || !this.canSim) return;
 			const rows = plan.rows.filter(row => row.enabled);
-			if (!rows.length && !(plan.importBases&&plan.bases)) return;
+			if (!rows.length && !(plan.importBases&&plan.bases) && !plan.importRoute) return;
+			if(plan.stamp!==this.importStamp()){this.deckError='State changed / プレビューを開き直してください';return;}
+			if(plan.importRoute && this.simSlotActive && this.simSlots[this.simSlotActive].enemySync && !plan.detach){this.deckError='Enemy sync / 敵同期の解除を選択してください';return;}
 			const targets = rows.map(row => row.target).filter(target => target !== 'new');
 			const roles = plan.importRoles ? rows.map(row => row.role).filter(Boolean) : [];
 			this.deckError = '';
@@ -1178,13 +1238,14 @@ var UI_MAIN = Vue.createApp({
 				this.deckError = this.$t('p21_check_capacity_duplicate_destinations_and_roles');
 				return;
 			}
-			let draft,bases,selected;
+			let draft,bases,selected,routeBattles;
 			try {
 				draft={fleets:this.fleetEntries.map(fleet=>({...fleet})),deployment:{...this.deployment}};
-				WORKSPACE.setType(draft,plan.type);
+				if(rows.length && plan.importRoles && rows.some(r=>r.role==='main')) WORKSPACE.setType(draft,plan.type);
 				for (const row of rows) {
 					const id = row.target === 'new' ? WORKSPACE.add(draft) : row.target;
 					const entity = WORKSPACE.lookup(draft,id);
+					if(plan.rename && row.name)entity.name=row.name;
 					entity.data = WORKSPACE.blank();
 					CONVERT.loadSaveFleet(JSON.parse(JSON.stringify(row.fleet)),entity.data);
 					if (plan.importRoles && row.role) {
@@ -1211,17 +1272,39 @@ var UI_MAIN = Vue.createApp({
 					bases=JSON.parse(JSON.stringify(this.landBases));
 					CONVERT.loadSaveLBAS(plan.bases,bases);
 				}
-			} catch {
-				this.deckError = this.$t('p21_unable_to_load_this_deckbuilder_data');
+				if(plan.importRoute){
+					if(this.settingsFCF.dameconNode || this._undoSnapshotNow().includes('"bonusByNode":{') || this.battles.some(b=>b.lbasWaves.some(Boolean)||b.useNormalSupport)){
+						throw Error('Clear existing node assignments first / 現在の基地派遣・支援・ノード別補正・FCF指定を確認して解除してください');
+					}
+					routeBattles=[];
+					for(const source of plan.route.battles){
+						if(!source.nodeType)throw Error('Select battle type / 各セルの戦闘種別を指定してください');
+						if((source.formation>=10)!==WORKSPACE.combined(draft.deployment.type))throw Error('Formation mismatch / 味方陣形と出撃艦隊種別を確認してください');
+						UI_MAIN.$options.methods.addNewBattle.call({battles:routeBattles,fleetFMain:{combined:false},addNewComp:this.addNewComp},null,source.id);
+						const target=routeBattles.at(-1),{enemyComps,...props}=source;
+						Object.assign(target,JSON.parse(JSON.stringify(props)));
+						CONVERT.loadSaveComps(enemyComps,target.enemyComps,false);
+					}
+				}
+			} catch (e) {
+				this.deckError = e.message || this.$t('p21_unable_to_load_this_deckbuilder_data');
 				return;
 			}
 			this._captureUndoSnapshot();
-			this.fleetWorkspace = draft;
+			const oldState=this.deckState(),oldInput=this.deploymentInputKey();
+			if(rows.length)this.fleetWorkspace = draft;
+			if(routeBattles){
+				this.battles=routeBattles;this.startRoute=plan.route.startRoute;this.startBranches=plan.route.startBranches;this.routeSelected=0;this.routeEdgeSel=null;
+				COMMON.ID_GEN.setInit('battle',Math.max(...routeBattles.map(b=>b.id)));
+				if(plan.detach)this.simSlots[this.simSlotActive].enemySync=false;
+			}
 			if (bases) this.landBases = bases;
 			this._captureUndoSnapshot();
 			this.deckPlan = null;
 			if (!plan.legacy) this.deckText = '';
-			this.editPoolFleet(selected || this.editingFleet.id);
+			if(routeBattles||this.deploymentInputKey()!==oldInput)this.invalidateDeckResults(!!routeBattles);
+			this.deckHistory={state:oldState,stamp:this.importStamp(),route:!!routeBattles,redo:false};
+			if(selected)this.editPoolFleet(selected);
 			if (bases) COMMON.BONUS_MANAGER.applyAutoLBAS().catch(console.error);
 			COMMON.UI_FILES?.showToast(this.$t('p22_deck_loaded'),'success');
 		},
@@ -1308,11 +1391,11 @@ var UI_MAIN = Vue.createApp({
 			}
 			return bars;
 		},
-		addNewBattle: function(indAt) {
+		addNewBattle: function(indAt,importId) {
 			if (this.battles.length >= CONST.numBattlesMax) return;
 			indAt = indAt != null ? indAt : this.battles.length;
 			let battle = {
-				id: COMMON.ID_GEN.nextId('battle'),
+				id: importId ?? COMMON.ID_GEN.nextId('battle'),
 				ind: indAt,
 				
 				formation: this.fleetFMain.combined ? CONST.formationCombinedDefault : CONST.formationSingleDefault,
@@ -2033,6 +2116,7 @@ var UI_MAIN = Vue.createApp({
 			});
 		},
 		onclickUndo: function() {
+			if(this.deckHistory && !this.deckHistory.redo && this.importStamp()===this.deckHistory.stamp){this.restoreDeckImport();return;}
 			clearTimeout(this._undoTimer);
 			this._captureUndoSnapshot(); // capture whatever's in-progress first, so redo can get back to it
 			if (this.undoStack.length < 2) return;
@@ -2041,6 +2125,7 @@ var UI_MAIN = Vue.createApp({
 			COMMON.UI_FILES?.showToast(this.$t('p22_undo_done'),'success');
 		},
 		onclickRedo: function() {
+			if(this.deckHistory?.redo && this.importStamp()===this.deckHistory.stamp){this.restoreDeckImport();return;}
 			if (!this.redoStack.length) return;
 			let snap = this.redoStack.pop();
 			this.undoStack.push(snap);
@@ -3102,15 +3187,15 @@ var UI_DECKBUILDERIMPORTER = Vue.createApp({
 			if (this.importMain&&main>10) requested.push([2,'escort']);
 			if (this.importSupportN) requested.push([+this.fleetNumSupportN,'normalSupport']);
 			if (this.importSupportB) requested.push([+this.fleetNumSupportB,'bossSupport']);
+			if(main>10 && plan.type===0)requested.forEach(pair=>{if(pair[1]==='escort')pair[1]='';});
 			plan.rows=requested.flatMap(([number,role])=>{
 				const row=source.find(candidate=>candidate.index===number);
 				if (!row) return [];
 				return [{...row,key:row.key+'-'+role,role,target:UI_MAIN.deployment[role] || row.target}];
 			});
-			if (this.importMain&&main>10&&plan.rows.some(row=>row.role==='main')&&plan.rows.some(row=>row.role==='escort')) plan.type=main-10;
-			else if (this.importMain&&main<=4) plan.type=plan.rows.find(row=>row.role==='main')?.fleet.type ?? UI_MAIN.deployment.type;
+			if (this.importMain && main<=4 && !source.some(row=>row.key==='f1')) plan.type=plan.rows.find(row=>row.role==='main')?.fleet.type ?? UI_MAIN.deployment.type;
 			plan.importBases=!!plan.bases&&this.importLBAS;
-			if (!plan.rows.length&&!plan.importBases) {
+			if (!plan.rows.length&&!plan.importBases&&!plan.importRoute) {
 				this.importError=this.$t('p21_unsupported_or_invalid_deckbuilder_data');
 				UI_MAIN.deckPlan=null;
 				return;

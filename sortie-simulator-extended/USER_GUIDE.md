@@ -15,3 +15,5 @@
 Switch the UI language in Settings. Assign a pool fleet to a sortie role, configure battles, run the simulation, and use slots A–G to compare. Export the folder tree, working backup, inventory backup and settings separately before changing sites. Import them into the new browser location and verify the result after reloading.
 
 敵編成・友軍のKCNav取込では海域とマスを選んで取得します。「出撃を見る」は既存の戦闘リプレイヤーを開きます。共有URLを作成後、TinyURLを展開し、個人用のCreate TinyURLトークンで短縮できます。失敗時は表示された通常URLをコピーしてください。
+
+編成JSONまたはターミナルの従来版共有URLをDeckBuilder欄に貼り付けて「読み込み」を選びます。JSONファイルも選べます。共有URLは敵・ルートのみが対象です。セル番号だけの出撃データは各戦闘種別を指定します。各艦隊の適用先・役割、基地と敵の選択を確認してください。取込直後は「取込を戻す」で一括取り消しできます。

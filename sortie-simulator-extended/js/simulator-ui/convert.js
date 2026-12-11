@@ -5,7 +5,7 @@ var CONST = window.COMMON.getConst({});
 
 window.CONVERT = {
 	_fleetPropsSaved: ['type','formation'],
-	_shipPropsSaved: ['mstId','level','hp','hpInit','morale','fuelInit','ammoInit','statsBase','slots','bonusDmg','bonusAcc','bonusEva','bonusDmgDebuff','isFaraway','neverFCF','retreatOnChuuha','noRetreatOnTaiha','bucketPercent','bucketTime','bucketNoCount','inventoryLink','inventoryExpansion'],
+	_shipPropsSaved: ['mstId','level','hp','hpInit','morale','fuelInit','ammoInit','statsBase','slots','bonusDmg','bonusAcc','bonusEva','bonusDmgDebuff','isFaraway','neverFCF','retreatOnChuuha','noRetreatOnTaiha','bucketPercent','bucketTime','bucketNoCount','inventoryLink','inventoryExpansion','deckExpansion'],
 	_equipPropsSaved: ['mstId','level','rank','bonusDmg','bonusAcc','bonusGroups'],
 	
 	_UI_MAIN: null,
@@ -405,6 +405,7 @@ window.CONVERT = {
 	deckbuilderToSaveShips: function(shipsDb) {
 		let shipsSave = [];
 		for (let key in shipsDb) {
+			if (!/^s[1-7]$/.test(key) || !shipsDb[key]) continue;
 			let shipDb = shipsDb[key];
 			let ind = +key.substr(1)-1;
 			let shipSave = shipsSave[ind] = {
@@ -412,27 +413,30 @@ window.CONVERT = {
 				equips: [],
 			};
 			if (shipDb.lv > 0) shipSave.level = shipDb.lv;
-			let itemX = null;
+			const capacities=SHIPDATA[shipSave.mstId].SLOTS;
+			shipSave.slots=capacities.slice();
+			if(shipDb.exa!=null) shipSave.deckExpansion=shipDb.exa;
 			for (let keyI in shipDb.items) {
 				let equipDb = shipDb.items[keyI];
 				if (!equipDb) continue;
 				let equipSave = {
 					mstId: +equipDb.id,
 				};
-				if (equipDb.rf) equipSave.level = equipDb.rf;
-				if (equipDb.mas) equipSave.rank = equipDb.mas;
+				if (equipDb.rf!=null) equipSave.level = equipDb.rf;
+				if (equipDb.mas!=null) equipSave.rank = equipDb.mas;
 				if (keyI == 'ix') {
-					itemX = equipSave;
+					shipSave.equips[capacities.length] = equipSave;
 				} else {
 					let indI = +keyI.substr(1)-1;
 					shipSave.equips[indI] = equipSave;
+					if(equipDb.ac!=null)shipSave.slots[indI]=equipDb.ac;
 				}
 			}
-			if (itemX) shipSave.equips.push(itemX);
+			
 			let statsBase = {};
 			if (shipDb.luck > -1) statsBase.luk = shipDb.luck;
-			if (shipDb.hp && shipDb.hp > -1) shipSave.hp = shipSave.hpInit = shipDb.hp;
-			if (shipDb.asw && shipDb.asw > -1) {
+			if (shipDb.hp!=null && shipDb.hp > -1) shipSave.hp = shipSave.hpInit = shipDb.hp;
+			if (shipDb.asw!=null && shipDb.asw > -1) {
 				let eqs = shipSave.equips.filter(eq => !FLEET_MODEL.equipIsEmpty(eq));
 				let statsBonus = window.getBonusStats(shipSave.mstId,eqs.map(eq => eq.mstId),eqs.map(eq => eq.level || 0));
 				let asw = shipDb.asw - eqs.map(eq => EQDATA[eq.mstId].ASW || 0).reduce((a,b) => a+b,0) - (statsBonus.ASW || 0);
@@ -464,6 +468,7 @@ window.CONVERT = {
 				continue;
 			}
 			let baseSave = {
+				deckName:dataDb[keyBase].name, deckMode:dataDb[keyBase].mode,
 				slots: [],
 				equips: [],
 			};
@@ -481,7 +486,7 @@ window.CONVERT = {
 					rank: equipDb.mas,
 				});
 				if (EQDATA[equipDb.id]) {
-					baseSave.slots.push(equipDb.count ?? COMMON.getLBASSlotDefault(EQDATA[equipDb.id].type));
+					baseSave.slots.push(equipDb.ac ?? equipDb.count ?? COMMON.getLBASSlotDefault(EQDATA[equipDb.id].type));
 				} else {
 					baseSave.slots.push(0);
 				}
@@ -510,6 +515,7 @@ window.CONVERT = {
 				let kI = 'i' + (j+1);
 				if (j >= shipSave.slots.length) kI = 'ix';
 				let equipDb = shipsDb[k].items[kI] = { id: equipSave.mstId };
+				if (kI!=='ix') equipDb.ac=shipSave.slots[j];
 				if (equipSave.level > 0) equipDb.rf = equipSave.level;
 				if (equipSave.rank > 0) equipDb.mas = equipSave.rank;
 				shipDb.asw += EQDATA[equipSave.mstId].ASW || 0;
