@@ -119,7 +119,7 @@ var UI_MAIN = Vue.createApp({
 		deckText: '',
 		deckPlan: null,
 		deckOutput: null,
-		deckError: '', deckBusy:false, deckMode:'url', deckDirect:false, deckGeneration:0, deckHistory:null,
+		deckError: '', deckBusy:false, deckDirect:false, deckGeneration:0, deckHistory:null,
 		formationNames: {
 			1:['Line ahead','単縦陣'],2:['Double line','複縦陣'],3:['Diamond','輪形陣'],
 			4:['Echelon','梯形陣'],5:['Line abreast','単横陣'],6:['Vanguard','警戒陣'],
@@ -1131,11 +1131,11 @@ var UI_MAIN = Vue.createApp({
 			if (!this.canSim || (event && (event.shiftKey || COMMON.isComposingKey(event)))) return;
 			event?.preventDefault();
 			this.deckError = '';
-			if (!this.deckText.trim() || this.deckBusy) return;
-			if (/^https?:/i.test(this.deckText.trim())) {this.prepareSharedRoute();return;}
+			if (!this.deckText.trim() || this.deckBusy || this.deckPlan) return;
+			if (/^[a-z][a-z0-9+.-]*:/i.test(this.deckText.trim())) {this.prepareSharedRoute();return;}
 			try {
 				const warnings=new Set();
-				const source=SORTIE_RELEASE.parseImport(this.deckText);
+				const source=SORTIE_RELEASE.parseImport(this.deckText.trim());
 				if(!isDeckRecord(source))throw Error('JSON object / オブジェクトが必要');
 				const metadata=Object.fromEntries(Object.entries(source).filter(([k])=>!/^[fa][1-4]$/.test(k)));
 				const raw=SORTIE_IMPORT.deck(metadata,warnings);
@@ -1176,39 +1176,58 @@ var UI_MAIN = Vue.createApp({
 				this.resetDeckAssignments(plan);
 				this.deckPlan=plan;
 			} catch (error) {
-				this.deckPlan=null;this.deckError = error.message || this.$t('p21_unsupported_or_invalid_deckbuilder_data');
+				this.deckPlan=null;this.deckError = 'DeckBuilder JSON · '+(error.message || this.$t('p21_unsupported_or_invalid_deckbuilder_data'));
 			}
 		},
 		importStamp() {
 			const fm=COMMON.UI_FILES;
 			return JSON.stringify([this.simSlotActive,fm?.activeId,fm?.nodeById(fm.activeId)?.revision,COMMON.INVENTORY.versions(),this.simSlots.map(s=>s.enemySync),this._snapshotSlotSave(),this.settingsFCF]);
 		},
-		invalidateImportInput(){this.deckGeneration++;this._routeAbort?.abort();this.deckBusy=false;this.deckError='';},
-		changeImportMode(mode){if(this.deckMode!==mode){this.invalidateImportInput();this.deckMode=mode;this.deckText='';}},
-		cancelImport() {this.deckDirect=false;this.deckGeneration++;this._routeAbort?.abort();this.deckBusy=false;this.deckPlan=null;this.deckText='';this.deckError='';},
-		reviewRouteInA(){
+		invalidateImportInput(){this.deckGeneration++;this._routeAbort?.abort();this.deckBusy=false;this.deckPlan=null;this.deckError='';},
+		cancelImport() {this.invalidateImportInput();this.deckDirect=false;this.deckPlan=null;},
+        reviewRouteInA(){
 			const plan=this.deckPlan;if(!this.canSim||!plan?.importRoute||this.importStamp()!==plan.stamp)return;
 			this.onclickSimSlot(0);this.$nextTick(()=>{this.deckPlan={...plan,rows:[],bases:null,importBases:false,importRoles:false,detach:false,type:this.deployment.type,stamp:this.importStamp()};});
 		},
 		async importDeckFile(event) {
-			const file=event.target.files[0];event.target.value='';if(!file)return;
-			const generation=++this.deckGeneration,stamp=this.importStamp();
-			try{SORTIE_RELEASE.checkFile(file);const text=await file.text();if(generation!==this.deckGeneration||stamp!==this.importStamp())return;this.deckText=text;this.prepareDeckBuilder();}catch(e){this.deckError=e.message;}
-		},
-		async prepareSharedRoute() {
-			this.deckMode='url';
-			const generation=++this.deckGeneration,stamp=this.importStamp(),source=this.deckText;
+			if (!this.canSim || this.deckBusy || this.deckPlan) return;
+            const files=Array.from(event.dataTransfer?.files ?? event.target.files ?? []);
+            if(event.target.files)event.target.value='';
+            if(!files.length)return;
+            this.invalidateImportInput();
+            const generation=this.deckGeneration,stamp=this.importStamp();
+            try {
+                const file=files[0];
+                if(files.length!==1 || !/\.(json|txt)$/i.test(file.name))throw Error('Select one JSON or TXT file / JSON・TXTファイルを1件指定してください');
+                SORTIE_RELEASE.checkFile(file);
+                this.deckBusy=true;
+                const text=await file.text();
+                if(generation!==this.deckGeneration)return;
+                if(stamp!==this.importStamp())throw Error('State changed / 状態が変更されています');
+                if(!text.trim())throw Error('Empty file / ファイルが空です');
+                this.deckText=text;this.deckBusy=false;this.prepareDeckBuilder();
+            } catch(e){if(generation===this.deckGeneration){this.deckError=e.message;this.deckBusy=false;}}
+        },
+        async prepareSharedRoute() {
+            const generation=++this.deckGeneration,stamp=this.importStamp(),source=this.deckText;
 			const controller=new AbortController();this._routeAbort=controller;this.deckBusy=true;
+			let stage='URL';
 			const timer=setTimeout(()=>controller.abort(),12000);
 			try{
 				const input=SORTIE_IMPORT.sharedURL(source.trim());
+				stage=input.backup?'Decode / 展開':'Network / 通信';
 				const payload=input.backup??await SORTIE_IMPORT.fetchBackup(input.token,controller.signal);
+				stage='Decode / 展開';
 				const bytes=COMMON.base64ToArrayBuffer(payload.trim());
-				const route=readSharedRoute(SORTIE_RELEASE.parseImport(await SORTIE_RELEASE.decodeBackup('link',bytes)));
+				const decoded=await SORTIE_RELEASE.decodeBackup('link',bytes);
+				stage='JSON';
+				const save=SORTIE_RELEASE.parseImport(decoded);
+				stage='Route / ルート変換';
+				const route=readSharedRoute(save);
 				if(generation!==this.deckGeneration)return;
 				if(source!==this.deckText||stamp!==this.importStamp())throw Error('Input changed / 再確認してください');
 				this.deckPlan={fileName:COMMON.UI_FILES?.nodeById(COMMON.UI_FILES.activeId)?.name,rows:[],type:this.deployment.type,route,importRoute:true,importRoles:false,detach:false,stamp,warnings:[]};
-			}catch(e){if(generation===this.deckGeneration)this.deckError=e.name==='AbortError'?'Timeout / タイムアウト':e.message==='Failed to fetch'?'Network or CORS / 通信またはCORSエラー':e.message;}
+			}catch(e){if(generation===this.deckGeneration)this.deckError=stage+' · '+(e.name==='AbortError'?'Timeout / タイムアウト':e.message==='Failed to fetch'?'Network or CORS / 通信またはCORSエラー':e.message);}
 			finally{clearTimeout(timer);if(generation===this.deckGeneration)this.deckBusy=false;}
 		},
 		restoreDeckImport() {

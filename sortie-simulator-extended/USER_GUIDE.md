@@ -16,4 +16,6 @@ Switch the UI language in Settings. Assign a pool fleet to a sortie role, config
 
 敵編成・友軍のKCNav取込では海域とマスを選んで取得します。「出撃を見る」は既存の戦闘リプレイヤーを開きます。共有URLを作成後、TinyURLを展開し、個人用のCreate TinyURLトークンで短縮できます。失敗時は表示された通常URLをコピーしてください。
 
-上部の「インポート」を開き、「ルートURL」または「DeckBuilder」を選んで貼り付け、「確認」を押します。JSONファイルも選べます。共有URLは敵・ルートのみが対象です。セル番号だけの出撃データは各戦闘種別を指定します。各艦隊の適用先・役割、基地と敵の選択を確認してください。取込直後は「取込を戻す」で一括取り消しできます。
+上部の「DeckBuilder / 共有URL」にJSONまたは共有URLを貼り、Enterまたは「読込」でプレビューします。狭い画面では「その他」を開いてください。共有URLの対象は敵編成とルートです。適用先の枠・陣形を確認して適用してください。JSON/TXTは入力欄に1ファイルをドロップできます。左上メニューの「取込・出力」からファイル選択、DeckBuilder出力、前回の取込の取消・やり直しができます。
+
+Paste a DeckBuilder JSON or shared URL into the toolbar and press Enter or Load. On narrow screens open More. Review the destination before applying.

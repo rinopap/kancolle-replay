@@ -101,21 +101,17 @@
 				</div>
 			</vmodal>
 		</div>
-		<vmodal v-if="deckDirect || deckPlan" :active="true" @vclose="cancelImport">
+		<vmodal v-if="deckDirect || deckBusy || deckPlan || deckError" :active="true" @vclose="cancelImport">
 				<div class="phase2-dialog p22-deck-dialog">
 					<h2>{{p2('Import','インポート')}}</h2>
 					<template v-if="!deckPlan">
-						<p><button type="button" :aria-pressed="deckMode==='url'" @click="changeImportMode('url')">{{p2('Route URL','ルートURL')}}</button>
-						<button type="button" :aria-pressed="deckMode==='json'" @click="changeImportMode('json')">DeckBuilder</button>
-						<button type="button" @click="cancelImport();openDeckOutput()">{{$t('p21_export')}}</button></p>
-						<textarea class="phase2-export" rows="3" v-model="deckText" :aria-label="deckMode==='url'?'URL':'DeckBuilder JSON'" :placeholder="deckMode==='url'?'https://…/?s=…':'DeckBuilder JSON'" @input="invalidateImportInput" @keydown.enter="prepareDeckBuilder($event)"></textarea>
-						<p v-if="deckMode==='url'"><a href="https://x-20a.github.io/terminal/" target="_blank" rel="noopener noreferrer">{{p2('Open Terminal','ターミナルを開く')}}</a></p>
-						<p v-else><label>JSON <input type="file" accept=".json,.txt" @change="importDeckFile"></label></p>
-						<p v-if="deckBusy" role="status">{{p2('Loading…','取得中…')}}</p>
-						<button type="button" class="ui-primary" @click="prepareDeckBuilder()" :disabled="!deckText.trim()||deckBusy">{{p2('Preview','確認')}}</button>
-						<button type="button" @click="cancelImport">{{$t('p21_cancel')}}</button>
-						<button v-if="deckHistory" type="button" @click="restoreDeckImport()">{{deckHistory.redo?p2('Redo import','前回の取込をやり直す'):p2('Undo import','前回の取込を戻す')}}</button>
-					</template>
+						<p v-if="deckBusy" role="status">{{p2('Loading…','読込中…')}}</p>
+                        <template v-else-if="deckDirect && !deckError">
+                            <p>{{p2('Load the route from this shared URL?','この共有URLからルートを読み込みますか？')}}</p>
+                            <button type="button" :disabled="!canSim" @click="prepareDeckBuilder()">{{p2('Load','読込')}}</button>
+                        </template>
+                        <button type="button" @click="cancelImport">{{$t('p21_cancel')}}</button>
+                    </template>
 					<template v-else>
 					<table v-if="deckPlan.rows.length">
 						<thead><tr><th>{{$t('p21_source')}}</th><th>{{$t('p21_destination')}}</th><th>{{$t('p21_role')}}</th></tr></thead>
@@ -151,7 +147,6 @@
 
 					<button type="button" v-if="deckPlan.rows.length" @click="resetDeckAssignments()">{{$t('p22_default_assignments')}}</button>
 					<button type="button" class="ui-primary" :disabled="!deckPlan.importRoute&&!deckPlan.importBases&&!deckPlan.rows.some(row=>row.enabled)" @click="applyDeckBuilder">{{$t('p21_load_deck')}}</button>
-					<button type="button" @click="deckDirect=true;deckPlan=null">{{p2('Back','戻る')}}</button>
 					<button type="button" @click="cancelImport">{{$t('p21_cancel')}}</button></template>
 					<details v-if="deckError" role="alert"><summary>{{p2('Import failed. Review the input.','読み込めませんでした。入力内容をご確認ください。')}}</summary>{{deckError}}</details>
 				</div>
@@ -2644,7 +2639,10 @@
 			<button type="button" class="fmBtn fmFileControl" @click="activeId?onclickShare(activeId):mainUI.onclickBackup()" :disabled="busy">{{mainUI.$t('p21_share')}}</button>
 			<button type="button" class="fmBtn" :title="$t('undo')" :aria-label="$t('undo')" :disabled="!mainUI.canUndo" @click="mainUI.onclickUndo()">&#8630;</button>
 			<button type="button" class="fmBtn" :title="$t('redo')" :aria-label="$t('redo')" :disabled="!mainUI.canRedo" @click="mainUI.onclickRedo()">&#8631;</button>
-			<button type="button" class="fmBtn p121-import" @click="mainUI.deckDirect=true">{{mainUI.p2('Import','インポート')}}</button>
+            <div class="shared-import">
+                <textarea rows="1" wrap="off" spellcheck="false" v-model="mainUI.deckText" :aria-label="mainUI.p2('DeckBuilder / Shared URL','DeckBuilder / 共有URL')" :placeholder="mainUI.p2('DeckBuilder / Shared URL','DeckBuilder / 共有URL')" @input="mainUI.invalidateImportInput()" @keydown.enter="mainUI.prepareDeckBuilder($event)" @dragover.prevent @drop.prevent.stop="mainUI.importDeckFile($event)"></textarea>
+                <button type="button" class="fmBtn" :disabled="!mainUI.canSim || mainUI.deckBusy || !mainUI.deckText.trim()" @click="mainUI.prepareDeckBuilder()">{{mainUI.deckBusy?'…':mainUI.p2('Load','読込')}}</button>
+            </div>
 			<button type="button" class="fmBtn" aria-controls="divInventoryManager" @click="openInventory">{{mainUI.$t('p21_inventory_2')}}</button>
 			<button type="button" class="fmBtn" aria-controls="divPhase2Settings" @click="settingsOpen=true">{{$t('settings')}}</button>
 			<div class="picker-top-actions">
@@ -2747,7 +2745,13 @@
 					<button type="button" ref="drawerClose" :title="tr('fm_close')" @click="onclickToggleDrawer">&#10005;</button>
 				</span>
 			</div>
-			<div class="fmSearch"><input type="text" v-model="search" :placeholder="tr('fm_search')"/></div>
+			<details class="drawer-import"><summary>{{mainUI.p2('Import / export','取込・出力')}}</summary>
+                <input hidden type="file" ref="deckFile" accept=".json,.txt" @change="mainUI.importDeckFile($event)">
+                <button type="button" :disabled="!mainUI.canSim || mainUI.deckBusy" @click="$refs.deckFile.click()">{{mainUI.p2('Load from file','ファイルから読込')}}</button>
+                <button type="button" @click="closeDrawer();mainUI.openDeckOutput()">DeckBuilder {{mainUI.$t('p21_export')}}</button>
+                <button type="button" :disabled="!mainUI.deckHistory || !mainUI.canSim" @click="closeDrawer();mainUI.restoreDeckImport()">{{mainUI.deckHistory?.redo?mainUI.p2('Redo import','前回の取込をやり直す'):mainUI.p2('Undo import','前回の取込を戻す')}}</button>
+            </details>
+            <div class="fmSearch"><input type="text" v-model="search" :placeholder="tr('fm_search')"/></div>
 			<div class="fmWarn" v-if="!persistent">{{tr('fm_no_idb')}}</div>
 			<div class="fmTree" :class="{ dropRoot: drop.pos == 'root' }" @contextmenu.prevent="onctxEmpty($event)" @dragover="onDragOverRoot($event)" @drop="onDropRoot($event)">
 				<div v-for="row in rows" :key="row.node.id" class="fmRow" :class="{ selected: row.node.id == selectedId, active: row.node.id == activeId, folder: row.node.type == 'folder', dropInto: drop.id == row.node.id && drop.pos == 'into', dropBefore: drop.id == row.node.id && drop.pos == 'before', dropAfter: drop.id == row.node.id && drop.pos == 'after', dropInvalid: drop.id == row.node.id && drop.pos == 'invalid', dragging: dragId == row.node.id }"
