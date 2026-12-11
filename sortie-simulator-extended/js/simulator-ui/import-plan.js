@@ -150,7 +150,7 @@ function readSharedRoute(save) {
 			if(f.version!=null && +f.version!==2)fail(q+'.version','unsupported enemy equipment version / 敵装備の版が未対応');
 			const fleet={version:2,type:number(f.type,q+'.type',0,3),formation:form(f.formation,q+'.formation'),ships:ships(f.ships,q+'.ships')};
 			if(f.shipsEscort)fleet.shipsEscort=ships(f.shipsEscort,q+'.shipsEscort');
-			return {rate:numeric(c.rate,q+'.rate',10000),fleet};
+			return {rate:numeric(c.rate,q+'.rate',Number.MAX_SAFE_INTEGER),fleet};
 		});
 		if(!b.enemyComps.length)fail(p+'.enemyComps','empty / 空');
 		return b;
