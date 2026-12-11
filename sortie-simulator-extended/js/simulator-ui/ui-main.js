@@ -1171,7 +1171,7 @@ var UI_MAIN = Vue.createApp({
 				const explicit=raw.t==null ? undefined : +raw.t;
 				const type=main?.fleet.type===7 ? 7 : [0,7,1,2,3].includes(explicit) ? explicit : this.deployment.type;
 				const plan={rows,bases,importBases:!!bases,importRoles:true,type};
-				if(raw.s){try{plan.route={battles:SORTIE_IMPORT.cells(raw.s),startBranches:[],startRoute:{nextOff:false,x:null,y:null}};plan.map=raw.s.a+'-'+raw.s.i;plan.importRoute=true;}catch(error){warnings.add(error.message);}}
+				if(raw.s){try{plan.route={battles:SORTIE_IMPORT.cells(raw.s),startBranches:[],startRoute:{nextOff:false,x:null,y:null}};plan.map=raw.s.a+'-'+raw.s.i;plan.importRoute=false;}catch(error){warnings.add(error.message);}}
 				plan.fileName=COMMON.UI_FILES?.nodeById(COMMON.UI_FILES.activeId)?.name;if(!rows.length&&!bases&&!plan.route)throw Error([...warnings].join(' / '));plan.warnings=[...warnings];plan.hqlv=raw.hqlv;plan.rename=true;plan.stamp=this.importStamp();plan.detach=false;
 				this.resetDeckAssignments(plan);
 				this.deckPlan=plan;
@@ -3216,7 +3216,7 @@ var UI_DECKBUILDERIMPORTER = Vue.createApp({
 			});
 			if (this.importMain && main<=4 && !source.some(row=>row.key==='f1')) plan.type=plan.rows.find(row=>row.role==='main')?.fleet.type ?? UI_MAIN.deployment.type;
 			plan.importBases=!!plan.bases&&this.importLBAS;
-			if (!plan.rows.length&&!plan.importBases&&!plan.importRoute) {
+			if (!plan.rows.length&&!plan.importBases&&!plan.route) {
 				this.importError=this.$t('p21_unsupported_or_invalid_deckbuilder_data');
 				UI_MAIN.deckPlan=null;
 				return;

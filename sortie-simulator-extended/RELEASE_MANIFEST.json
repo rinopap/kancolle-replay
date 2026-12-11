@@ -3,7 +3,7 @@
   "version": "v0.9.0-beta.1",
   "channel": "hosted-beta",
   "status": "READY_TO_DEPLOY",
-  "sourceCommit": "8b03de2ce383c7f7b293e30b692b0a89161b2dbe",
+  "sourceCommit": "3841bfd7055655d919f97be4d266de218ba0dc02",
   "sourceClean": true,
   "master": "e8e29f78da73ece7b5021d48ddcc279885c97309269308522660bc1ae3089832",
   "features": {
@@ -16,8 +16,8 @@
     "localShare": true,
     "localMigration": true
   },
-  "contentSha256": "0af7babfd0dad12c521ffcac3f03d531e22dbf678068981cc136d9714d7eeb60",
-  "bytes": 19685844,
+  "contentSha256": "f7acadc7ef5ffb28f9a26fad56ff513381b7e2b9fae7e7aee671fa2b584758e1",
+  "bytes": 19685839,
   "files": [
     {
       "path": ".gitattributes",
@@ -12149,9 +12149,9 @@
     },
     {
       "path": "js/simulator-ui/ui-main.js",
-      "bytes": 193568,
-      "sha256": "7e1d1d117f03b0914372c64fadbf947f5419a4d2b8867ed903047ae55f50e4d5",
-      "inputSha256": "2bd0d6b2a984e8af2d05bb4ba7385c54c4ba46041e3da9d3cfddae77526616e1",
+      "bytes": 193563,
+      "sha256": "f7bdb65a5802ef244e3a9f9780c4c48ab1cd310241ed4f2b7ba7e8b706ea413b",
+      "inputSha256": "0b74b4e733c2d8da5237b632571339e632ea69595652e7988280610a27a23523",
       "rights": "APP",
       "origin": "phase4-source"
     },
