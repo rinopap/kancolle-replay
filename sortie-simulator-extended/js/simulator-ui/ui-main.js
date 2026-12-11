@@ -119,7 +119,7 @@ var UI_MAIN = Vue.createApp({
 		deckText: '',
 		deckPlan: null,
 		deckOutput: null,
-		deckError: '', deckBusy:false, deckDirect:false, deckGeneration:0, deckHistory:null,
+		deckError: '', deckBusy:false, deckMode:'url', deckDirect:false, deckGeneration:0, deckHistory:null,
 		formationNames: {
 			1:['Line ahead','単縦陣'],2:['Double line','複縦陣'],3:['Diamond','輪形陣'],
 			4:['Echelon','梯形陣'],5:['Line abreast','単横陣'],6:['Vanguard','警戒陣'],
@@ -1183,6 +1183,8 @@ var UI_MAIN = Vue.createApp({
 			const fm=COMMON.UI_FILES;
 			return JSON.stringify([this.simSlotActive,fm?.activeId,fm?.nodeById(fm.activeId)?.revision,COMMON.INVENTORY.versions(),this.simSlots.map(s=>s.enemySync),this._snapshotSlotSave(),this.settingsFCF]);
 		},
+		invalidateImportInput(){this.deckGeneration++;this._routeAbort?.abort();this.deckBusy=false;this.deckError='';},
+		changeImportMode(mode){if(this.deckMode!==mode){this.invalidateImportInput();this.deckMode=mode;this.deckText='';}},
 		cancelImport() {this.deckDirect=false;this.deckGeneration++;this._routeAbort?.abort();this.deckBusy=false;this.deckPlan=null;this.deckText='';this.deckError='';},
 		reviewRouteInA(){
 			const plan=this.deckPlan;if(!this.canSim||!plan?.importRoute||this.importStamp()!==plan.stamp)return;
@@ -1194,7 +1196,7 @@ var UI_MAIN = Vue.createApp({
 			try{SORTIE_RELEASE.checkFile(file);const text=await file.text();if(generation!==this.deckGeneration||stamp!==this.importStamp())return;this.deckText=text;this.prepareDeckBuilder();}catch(e){this.deckError=e.message;}
 		},
 		async prepareSharedRoute() {
-			this.deckDirect=false;
+			this.deckMode='url';
 			const generation=++this.deckGeneration,stamp=this.importStamp(),source=this.deckText;
 			const controller=new AbortController();this._routeAbort=controller;this.deckBusy=true;
 			const timer=setTimeout(()=>controller.abort(),12000);
@@ -1300,7 +1302,7 @@ var UI_MAIN = Vue.createApp({
 			}
 			if (bases) this.landBases = bases;
 			this._captureUndoSnapshot();
-			this.deckPlan = null;
+			this.deckPlan = null;this.deckDirect=false;
 			if (!plan.legacy) this.deckText = '';
 			if(routeBattles||this.deploymentInputKey()!==oldInput)this.invalidateDeckResults(!!routeBattles);
 			this.deckHistory={state:oldState,stamp:this.importStamp(),route:!!routeBattles,redo:false};

@@ -108,7 +108,7 @@ function readSharedRoute(save) {
 	const list=(v,p,max)=>Array.isArray(v)&&v.length<=max?v:fail(p,'array limit / 配列上限');
 	const bool=(v,p)=>typeof v==='boolean'?v:fail(p,'boolean / 真偽値');
 	const numeric=(v,p,max)=>number(v,p,0,max,false);
-	function ships(input,path) {
+	function ships(input,path,version) {
 		return list(input,path,7).map((v,i)=>{
 			if(v==null||v.mstId===0)return null;
 			const p=path+'['+i+']',s={mstId:master(v.mstId,p+'.mstId',SHIPDATA)};
@@ -124,10 +124,12 @@ function readSharedRoute(save) {
 			if(v.slots)s.slots=list(v.slots,p+'.slots',6).map(n=>number(n,p+'.slots',0,999));
 			s.equips=list(v.equips,p+'.equips',6).map((e,j)=>{
 				if(!e||!e.mstId)return null;
-				const q=p+'.equips['+j+']',eq={mstId:master(e.mstId,q,EQDATA)};
+				const q=p+'.equips['+j+']',id=number(e.mstId,q+'.mstId',1,99999);
+                const eq={mstId:master(version===1?CONVERT._convertEquipId20221109(id):id,q,EQDATA)};
 				if(e.level!=null)eq.level=number(e.level,q+'.level',0,10);
 				if(e.rank!=null)eq.rank=number(e.rank,q+'.rank',0,7);
-				for(const k of Object.keys(e))if(!['mstId','level','rank'].includes(k)&&e[k])fail(q+'.'+k,'unsupported modifier / 未対応補正');
+				for(const k of ['bonusDmg','bonusAcc'])if(e[k]!=null && e[k]!=='')eq[k]=numeric(e[k],q+'.'+k,9999);
+                for(const k of Object.keys(e))if(!['mstId','level','rank','bonusDmg','bonusAcc'].includes(k)&&e[k])fail(q+'.'+k,'unsupported modifier / 未対応補正');
 				return eq;
 			});
 			for(const k of ['isFaraway','neverFCF','retreatOnChuuha','noRetreatOnTaiha'])if(v[k]!=null)s[k]=bool(v[k],p+'.'+k);
@@ -139,17 +141,18 @@ function readSharedRoute(save) {
 	const battles=list(save.battles,'battles',9).map((v,i)=>{
 		const p='battles['+i+']',b={id:number(v.id,p+'.id',1,999999999),formation:form(v.formation,p+'.formation'),nodeType:number(v.nodeType,p+'.nodeType',1,6)};
 		if(![1,2,4,6].includes(b.nodeType))fail(p+'.nodeType','unsupported / 未対応');
-		for(const k of ['doNB','subOnly','useBalloon','useAtoll','useSmoke','useAnchorageRepair','nextOff','isStray'])if(v[k]!=null)b[k]=bool(v[k],p+'.'+k);
+		for(const k of ['doNB','subOnly','useBalloon','useAtoll','useSmoke','useAnchorageRepair','nextOff','isStray','formationUseLAIfNoSpAttack'])if(v[k]!=null)b[k]=bool(v[k],p+'.'+k);
 		for(const k of ['offrouteRate','addCostFuel','addCostAmmo','addCostMax','forceEngagement'])if(v[k]!=null)b[k]=numeric(v[k],p+'.'+k,100);
 		for(const k of ['routeX','routeY'])if(v[k]!=null)b[k]=number(v[k],p+'.'+k,-99999,99999,false);
-		if(v.doNBCond!=null){if(!['','flagsunk','A','S'].includes(v.doNBCond))fail(p+'.doNBCond','unsupported / 未対応');b.doNBCond=v.doNBCond;}
+		if(v.doNBCond!=null){if(!['','flagsunk','A','B','S'].includes(v.doNBCond))fail(p+'.doNBCond','unsupported / 未対応');b.doNBCond=v.doNBCond;}
 		b.branches=branches(v.branches,p+'.branches');
 		for(const k of Object.keys(v))if(!Object.hasOwn(b,k)&&v[k]!=null&&!['ind','enemyComps','lbasWaves','useNormalSupport'].includes(k))fail(p+'.'+k,'unsupported / 未対応');
 		b.enemyComps=list(v.enemyComps,p+'.enemyComps',12).map((c,j)=>{
 			const q=p+'.enemyComps['+j+']',f=c.fleet;
-			if(f.version!=null && +f.version!==2)fail(q+'.version','unsupported enemy equipment version / 敵装備の版が未対応');
-			const fleet={version:2,type:number(f.type,q+'.type',0,3),formation:form(f.formation,q+'.formation'),ships:ships(f.ships,q+'.ships')};
-			if(f.shipsEscort)fleet.shipsEscort=ships(f.shipsEscort,q+'.shipsEscort');
+			if(!f)return {rate:numeric(c.rate,q+'.rate',Number.MAX_SAFE_INTEGER),fleet:null};
+            const version=number(f.version??1,q+'.version',1,2);
+			const fleet={version:2,type:number(f.type,q+'.type',0,3),formation:form(f.formation,q+'.formation'),ships:ships(f.ships,q+'.ships',version)};
+			if(f.shipsEscort)fleet.shipsEscort=ships(f.shipsEscort,q+'.shipsEscort',version);
 			return {rate:numeric(c.rate,q+'.rate',Number.MAX_SAFE_INTEGER),fleet};
 		});
 		if(!b.enemyComps.length)fail(p+'.enemyComps','empty / 空');

@@ -101,12 +101,23 @@
 				</div>
 			</vmodal>
 		</div>
-		<vmodal v-if="deckDirect" :active="deckDirect" @vclose="cancelImport"><div class="phase2-dialog p22-deck-dialog"><h2>{{p2('Route template','ルートテンプレート')}}</h2><p>{{p2('Read the shared ID from KCRDB and preview the enemies?','KCRDBから共有IDを読み取り、敵編成を確認しますか？')}}</p><button @click="prepareDeckBuilder()">{{p2('Preview','確認')}}</button> <button @click="cancelImport">{{p2('Cancel','キャンセル')}}</button></div></vmodal>
-		<div v-if="deckPlan">
-			<vmodal :active="!!deckPlan" @vclose="deckPlan=null">
+		<vmodal v-if="deckDirect || deckPlan" :active="true" @vclose="cancelImport">
 				<div class="phase2-dialog p22-deck-dialog">
-					<h2>{{$t('p21_import_deckbuilder_fleets')}}</h2>
-					<table>
+					<h2>{{p2('Import','インポート')}}</h2>
+					<template v-if="!deckPlan">
+						<p><button type="button" :aria-pressed="deckMode==='url'" @click="changeImportMode('url')">{{p2('Route URL','ルートURL')}}</button>
+						<button type="button" :aria-pressed="deckMode==='json'" @click="changeImportMode('json')">DeckBuilder</button>
+						<button type="button" @click="cancelImport();openDeckOutput()">{{$t('p21_export')}}</button></p>
+						<textarea class="phase2-export" rows="3" v-model="deckText" :aria-label="deckMode==='url'?'URL':'DeckBuilder JSON'" :placeholder="deckMode==='url'?'https://…/?s=…':'DeckBuilder JSON'" @input="invalidateImportInput" @keydown.enter="prepareDeckBuilder($event)"></textarea>
+						<p v-if="deckMode==='url'"><a href="https://x-20a.github.io/terminal/" target="_blank" rel="noopener noreferrer">{{p2('Open Terminal','ターミナルを開く')}}</a></p>
+						<p v-else><label>JSON <input type="file" accept=".json,.txt" @change="importDeckFile"></label></p>
+						<p v-if="deckBusy" role="status">{{p2('Loading…','取得中…')}}</p>
+						<button type="button" class="ui-primary" @click="prepareDeckBuilder()" :disabled="!deckText.trim()||deckBusy">{{p2('Preview','確認')}}</button>
+						<button type="button" @click="cancelImport">{{$t('p21_cancel')}}</button>
+						<button v-if="deckHistory" type="button" @click="restoreDeckImport()">{{deckHistory.redo?p2('Redo import','前回の取込をやり直す'):p2('Undo import','前回の取込を戻す')}}</button>
+					</template>
+					<template v-else>
+					<table v-if="deckPlan.rows.length">
 						<thead><tr><th>{{$t('p21_source')}}</th><th>{{$t('p21_destination')}}</th><th>{{$t('p21_role')}}</th></tr></thead>
 						<tbody><tr v-for="row in deckPlan.rows" :key="row.key">
 							<th scope="row"><label><input type="checkbox" v-model="row.enabled"/> {{row.name || deckFleetName(row.index)}} ({{row.fleet.ships.filter(ship=>ship?.mstId).length}})</label></th>
@@ -119,7 +130,7 @@
 							</select></td>
 						</tr></tbody>
 					</table>
-					<p><label>{{$t('p21_sortie_fleet_type')}} <select v-model.number="deckPlan.type">
+					<p v-if="deckPlan.rows.length"><label>{{$t('p21_sortie_fleet_type')}} <select v-model.number="deckPlan.type">
 						<option :value="0">{{$t('p21_single_fleet')}}</option><option :value="7">{{$t('strike_force')}}</option>
 						<option :value="1">{{$t('carrier_task_force')}}</option><option :value="2">{{$t('surface_task_force')}}</option>
 						<option :value="3">{{$t('transport_combined_fleet')}}</option>
@@ -129,21 +140,22 @@
 					<div v-if="deckPlan.route"><label><input type="checkbox" v-model="deckPlan.importRoute">{{p2('Replace enemies and battle order','敵・戦闘順を置換')}} {{deckPlan.map}} ({{deckPlan.route.battles.length}})</label>
 					<div v-if="deckPlan.importRoute"><p>{{p2('Base dispatch and support assignments are excluded.','基地派遣・支援は引き継ぎません。')}}</p>
 					<p v-if="deckPlan.map">{{p2('Battle order only. Branches unspecified. Choose each battle type.','戦闘順のみ。分岐未指定。戦闘種別を選択してください。')}}</p>
-					<div v-for="b in deckPlan.route.battles" :key="b.id">#{{b.id}} · {{b.enemyComps.length}} × {{p2('enemy comps','敵候補')}} · <select v-model.number="b.formation" :aria-label="p2('Friendly formation','味方陣形')"><option v-for="(names,id) in formationNames" :value="+id">{{p2(names[0],names[1])}}</option></select> / {{b.enemyComps.map(c=>c.fleet.formation).join(',')}}
+					<div v-for="b in deckPlan.route.battles" :key="b.id">#{{b.id}} · {{b.enemyComps.length}} × {{p2('enemy comps','敵候補')}} · <select v-model.number="b.formation" :aria-label="p2('Friendly formation','味方陣形')"><option v-for="(names,id) in formationNames" :value="+id">{{p2(names[0],names[1])}}</option></select> / {{b.enemyComps.map(c=>c.fleet?.formation ?? '—').join(',')}}
 					<select v-model.number="b.nodeType" :aria-label="p2('Battle type','戦闘種別')"><option :value="0">—</option><option :value="1">{{p2('Normal','通常')}}</option><option :value="2">{{p2('Night','夜戦')}}</option><option :value="4">{{p2('Air battle','航空戦')}}</option><option :value="6">{{p2('Air raid','空襲')}}</option></select></div>
 					<p v-if="!simSlotActive">{{p2('Applies to A and enemy-synced slots','Aと敵同期中の枠に反映')}} {{simSlots.map((s,i)=>i&&s.enemySync?simSlotName(i):'').filter(Boolean).join(', ')}}</p>
 					<button type="button" v-if="simSlotActive && simSlots[simSlotActive].enemySync" @click="reviewRouteInA">{{p2('Review enemies in slot A','Aで敵の反映を確認')}}</button> <label v-if="simSlotActive && simSlots[simSlotActive].enemySync"><input type="checkbox" v-model="deckPlan.detach">{{p2('Detach this slot from A','この枠の敵同期を解除')}}</label></div></div>
-					<p v-if="deckPlan.warnings?.length">{{p2('Not applied','未反映')}}: {{deckPlan.warnings.join(', ')}}</p>
+					<details v-if="deckPlan.warnings?.length"><summary>{{p2('Not applied','未反映')}} ({{deckPlan.warnings.length}})</summary>{{deckPlan.warnings.join(', ')}}</details>
 					<p v-if="deckPlan.bases"><span v-for="(base,i) in deckPlan.bases" v-show="base"> {{base?.deckName || ('#'+(i+1))}} {{base?.slots.join('/')}} </span><label><input type="checkbox" v-model="deckPlan.importBases"/>{{$t('p22_import_bases')}}</label></p>
-					<p><label><input type="checkbox" v-model="deckPlan.importRoles"/>{{$t('p22_import_roles')}}</label></p>
+					<p v-if="deckPlan.rows.length"><label><input type="checkbox" v-model="deckPlan.importRoles"/>{{$t('p22_import_roles')}}</label></p>
 					<p v-if="![1,2,3].includes(deckPlan.type) && deckPlan.importRoles && deckPlan.rows.some(row=>row.enabled&&row.role==='escort')">{{$t('p22_escort_inactive')}}</p>
-					<p v-if="deckError" role="alert" class="phase2-result-warning">{{deckError}}</p>
-					<button type="button" @click="resetDeckAssignments()">{{$t('p22_default_assignments')}}</button>
+
+					<button type="button" v-if="deckPlan.rows.length" @click="resetDeckAssignments()">{{$t('p22_default_assignments')}}</button>
 					<button type="button" class="ui-primary" :disabled="!deckPlan.importRoute&&!deckPlan.importBases&&!deckPlan.rows.some(row=>row.enabled)" @click="applyDeckBuilder">{{$t('p21_load_deck')}}</button>
-					<button type="button" @click="deckPlan=null">{{$t('p21_cancel')}}</button>
+					<button type="button" @click="deckDirect=true;deckPlan=null">{{p2('Back','戻る')}}</button>
+					<button type="button" @click="cancelImport">{{$t('p21_cancel')}}</button></template>
+					<details v-if="deckError" role="alert"><summary>{{p2('Import failed. Review the input.','読み込めませんでした。入力内容をご確認ください。')}}</summary>{{deckError}}</details>
 				</div>
 			</vmodal>
-		</div>
 		<div v-if="deckOutput">
 			<vmodal :active="!!deckOutput" @vclose="deckOutput=null">
 				<div class="phase2-dialog">
@@ -2632,18 +2644,7 @@
 			<button type="button" class="fmBtn fmFileControl" @click="activeId?onclickShare(activeId):mainUI.onclickBackup()" :disabled="busy">{{mainUI.$t('p21_share')}}</button>
 			<button type="button" class="fmBtn" :title="$t('undo')" :aria-label="$t('undo')" :disabled="!mainUI.canUndo" @click="mainUI.onclickUndo()">&#8630;</button>
 			<button type="button" class="fmBtn" :title="$t('redo')" :aria-label="$t('redo')" :disabled="!mainUI.canRedo" @click="mainUI.onclickRedo()">&#8631;</button>
-			<div class="phase2-deck-tools">
-				<textarea rows="1" v-model="mainUI.deckText" :placeholder="'DeckBuilder JSON / URL'" :aria-label="$t('nav_deckbuilder')"
-					@keydown.enter="mainUI.prepareDeckBuilder($event)"></textarea>
-				<button type="button" @click="mainUI.prepareDeckBuilder()" :disabled="!mainUI.canSim">{{$t('p21_load_deck')}}</button>
-				<button type="button" @click="mainUI.cancelImport()" :disabled="!mainUI.deckText">{{$t('p21_clear_deck')}}</button>
-				<label>JSON <input type="file" accept=".json,.txt" @change="mainUI.importDeckFile" style="max-width:9em"></label>
-				<a href="https://x-20a.github.io/terminal/" target="_blank" rel="noopener noreferrer">{{mainUI.p2('Terminal','ターミナル')}}</a>
-				<span v-if="mainUI.deckBusy" role="status">{{mainUI.p2('Loading…','取得中…')}}</span>
-				<button v-if="mainUI.deckHistory" type="button" @click="mainUI.restoreDeckImport()">{{mainUI.deckHistory.redo?mainUI.p2('Redo import','取込をやり直す'):mainUI.p2('Undo import','取込を戻す')}}</button>
-				<button type="button" @click="mainUI.openDeckOutput()">{{mainUI.$t('p21_export')}}</button>
-				<span v-if="mainUI.deckError&&!mainUI.deckPlan" class="phase2-deck-error" role="alert" :title="mainUI.deckError">{{mainUI.deckError}}</span>
-			</div>
+			<button type="button" class="fmBtn p121-import" @click="mainUI.deckDirect=true">{{mainUI.p2('Import','インポート')}}</button>
 			<button type="button" class="fmBtn" aria-controls="divInventoryManager" @click="openInventory">{{mainUI.$t('p21_inventory_2')}}</button>
 			<button type="button" class="fmBtn" aria-controls="divPhase2Settings" @click="settingsOpen=true">{{$t('settings')}}</button>
 			<div class="picker-top-actions">
