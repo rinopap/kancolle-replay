@@ -101,7 +101,7 @@
 				</div>
 			</vmodal>
 		</div>
-		<vmodal :active="deckDirect" @vclose="cancelImport"><div class="phase2-dialog p22-deck-dialog"><h2>{{p2('Route template','ルートテンプレート')}}</h2><p>{{p2('Read the shared ID from KCRDB and preview the enemies?','KCRDBから共有IDを読み取り、敵編成を確認しますか？')}}</p><button @click="prepareDeckBuilder()">{{p2('Preview','確認')}}</button> <button @click="cancelImport">{{p2('Cancel','キャンセル')}}</button></div></vmodal>
+		<vmodal v-if="deckDirect" :active="deckDirect" @vclose="cancelImport"><div class="phase2-dialog p22-deck-dialog"><h2>{{p2('Route template','ルートテンプレート')}}</h2><p>{{p2('Read the shared ID from KCRDB and preview the enemies?','KCRDBから共有IDを読み取り、敵編成を確認しますか？')}}</p><button @click="prepareDeckBuilder()">{{p2('Preview','確認')}}</button> <button @click="cancelImport">{{p2('Cancel','キャンセル')}}</button></div></vmodal>
 		<div v-if="deckPlan">
 			<vmodal :active="!!deckPlan" @vclose="deckPlan=null">
 				<div class="phase2-dialog p22-deck-dialog">
