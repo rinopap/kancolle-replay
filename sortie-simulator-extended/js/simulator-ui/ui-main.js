@@ -314,7 +314,7 @@ var UI_MAIN = Vue.createApp({
 		includeTimeStats: false,
 		timeExpCut: false,
 		rtaMode: false,
-		rtaTestMode: false, rtaGoal:"",
+		rtaGoal:"",
 		kmView: { size: 1, x0: null, x1: null, y0: null, y1: null },
 		rtaResortieTime: 0,
 		rtaMaxAttempts: 100,
@@ -910,69 +910,23 @@ var UI_MAIN = Vue.createApp({
 		},
 
 		// one chart with a Kaplan-Meier curve per slot that has RTA results: x = time (s), y = runs not yet finished
-		rtaRows(){
-			const p=(en,ja)=>this.p2(en,ja);
-			const seconds=v=>v===Infinity?p('Not reached','未到達'):Number.isFinite(v)?+v.toFixed(3)+' s':'—';
-			const pct=v=>(100*v).toFixed(2)+'%';
-			const rows=[];
-			const add=(label,fn,detail=false)=>rows.push({label,detail,values:this.rtaColumns.map(c=>c.won==null?'—':fn(c))});
-			const rate=k=>c=>c[k]+' / '+c.n+' · '+pct(c[k]/c.n);
-			add(p('Completed','攻略完了'),rate('won'));
-			add(p('First sortie S','一出撃目S'),rate('first'));
-			if(!this.rtaTestMode)add(p('No-retreat success','無撤退攻略'),rate('clean'));
-			add(p('Mean on success','成功時平均'),c=>c.won?seconds(c.st?.mean):p('— No success','— 成功なし'));
-			for(const q of [50,95,5,75,90,99]){
-				add(p('All runs','全試行')+' p'+String(q).padStart(2,'0'),c=>seconds(c.st?.quantile(q)),![50,95].includes(q));
-				add(p('Success','成功時')+' p'+String(q).padStart(2,'0'),c=>seconds(c.won?c.st?.quantile(q,c.won):null),true);
-			}
-			if(this.goalSeconds!==null)add(p('By target','目標時間内攻略率'),c=>c.st?pct(c.st.rate(this.goalSeconds)):'—');
-			add(p('First daytime S','一出撃目昼S'),rate('day'),true);
-			if(this.rtaTestMode)add(p('Retreat failure','撤退失敗'),rate('retreat'),true);
-			add(p('Cap failure','上限未達'),rate('capped'),true);
-			for(const [key,en,ja] of [['spent','Mean spent · all','全試行平均消費'],['failed','Mean spent · failures','失敗時平均消費'],['min','Fastest success','成功時最速'],['max','Slowest success','成功時最遅'],['std','Success SD','成功時標準偏差'],['worst5','Slowest 5% · success','成功時最遅側5%平均']])
-				add(p(en,ja),c=>seconds(c.st?.[key]),true);
-			return rows;
-		},
 		goalSeconds(){
 			const t=this.rtaGoal;
 			return t!=='' && Number.isFinite(+t) && +t>=0 ? +t : null;
 		},
-		rtaColumns(){
-			const test=this.rtaTestMode, bucket=this.results.timeIncludeBucket, goal=this.goalSeconds;
-			const cols=this.simSlotCompareCols.filter(c=>c.summary.rta).map(c=>{
-				const res=c.ind===this.simSlotActive?this.results:this.simSlots[c.ind].results;
-				const r=res?.rta, o=r?.outcome, n=r?.runs;
-				const col={...c,n};
-				if(!res?.rta?.active || !n || o?.versionRTA!==1)return {...col,reason:this.p2('Recalculate','再演算が必要')};
-				const won=test?o.clean:n-r.capped;
-				const clock=test?(bucket?o.testBucket:o.testBasic):(bucket?o.bucket:o.basic);
-				const st=outcomeStats(clock,n,won);
-				Object.assign(col,{won,st,day:r.dayCount,first:o.first,clean:o.clean,retreat:test?o.retreats:0,
-					capped:n-won-(test?o.retreats:0),approx:n>1000000});
-				if(c.unverified || (c.ind!==this.simSlotActive && c.summary.stale) || (c.ind!==this.simSlotActive && res.phase2Input!==c.summary.phase2Input))
-					col.reason=this.p2('Earlier result','条件変更済み');
-				else if(!st) col.reason=this.p2('Timing off / missing','時間OFF・欠損');
-				else col.key=commonRtaInput(c.summary.phase2Input);
-				return col;
-			});
-			const reference=cols.find(c=>c.ind===this.simSlotActive && c.key)||cols.find(c=>c.key);
-			for(const c of cols){
-				if(c.reason)continue;
-				if(!c.key || c.key!==reference?.key){c.reason=this.p2('Different conditions','条件相違');continue;}
-				c.objectives=[c.won/c.n,-c.st.quantile(50),-c.st.quantile(95)];
-				if(goal!==null)c.objectives.push(c.st.rate(goal));
-			}
-			const eligible=cols.filter(c=>c.objectives);
-			for(const c of eligible){
-				const better=eligible.filter(d=>dominates(d.objectives,c.objectives));
-				c.verdict=eligible.length<2?'—':better.length?this.p2('Dominated by ','優位な枠 ')+better.map(d=>d.name).join(', '):'○';
-			}
-			return cols;
+		rtaColumns(){return this.buildRtaColumns(false);},
+		rtaCleanColumns(){return this.buildRtaColumns(true);},
+		rtaGroups(){
+			return [this.rtaColumns,this.rtaCleanColumns].map((columns,i)=>({
+				name:i?this.p2('No retreat','無撤退'):this.p2('Normal','通常'),
+				columns,rows:this.buildRtaRows(columns,i===1)
+			}));
 		},
 		kmChart: function() {
-			const curves=this.rtaColumns.filter(c=>c.objectives).map(c=>({
-				ind:c.ind,name:c.name,n:c.n,pts:c.st.pts,color:KM_COLORS[c.ind%KM_COLORS.length]
-			}));
+			const curves=this.rtaGroups.flatMap((group,i)=>group.columns.filter(c=>c.objectives).map(c=>({
+				ind:c.ind,id:i+'-'+c.ind,dash:i?'6 4':null,name:c.name+' · '+group.name,
+				n:c.n,pts:c.st.pts,color:KM_COLORS[c.ind%KM_COLORS.length]
+			})));
 			if (!curves.length) return null;
 			let sz = this.kmView.size || 1;
 			let W = Math.round(640*sz), H = Math.round(340*sz), L = 64, R = 20, T = 16, B = 52;
@@ -1953,7 +1907,7 @@ var UI_MAIN = Vue.createApp({
 		// load slot `ind` (its save, results and undo history) into the editing UI
 		loadFormation(data) {
 			// Partial snapshots omit the timing settings shared by all formations.
-			const rta=this.rtaMode ? {max:this.rtaMaxAttempts,resortieTime:this.rtaResortieTime,test:this.rtaTestMode} : null;
+			const rta=this.rtaMode ? {max:this.rtaMaxAttempts,resortieTime:this.rtaResortieTime} : null;
 			CONVERT.loadSave({...data,rta,timeExpCut:this.timeExpCut},this);
 		},
 		_applySlotToUI: function(ind, restoreFile=false) {
@@ -2395,7 +2349,7 @@ var UI_MAIN = Vue.createApp({
 			
 			let rtaRes = resultSim.rta;
 			if (this.results.rta.active = !!(rtaRes && rtaRes.runs)) {
-				this.results.rta.testMode = view.rtaTestMode;
+				this.results.rta.testMode = false;
 				for(const clock of [rtaRes.outcome.basic,rtaRes.outcome.bucket,rtaRes.outcome.testBasic,rtaRes.outcome.testBucket]){
 					Object.freeze(clock.times);
 					Object.freeze(clock);
@@ -2605,10 +2559,64 @@ var UI_MAIN = Vue.createApp({
 			if (d.y1-d.y0 < k.yEnd-1e-9) { let na = shift(d.y0,d.y1,k.yEnd,dy); this.kmView.y0 = na; this.kmView.y1 = na+d.y1-d.y0; }
 		},
 		onupKm: function(e) { this._kmDrag = null; },
+		buildRtaRows(columns,test){
+			const p=(en,ja)=>this.p2(en,ja);
+			const seconds=v=>v===Infinity?p('Not reached','未到達'):Number.isFinite(v)?+v.toFixed(3)+' s':'—';
+			const pct=v=>(100*v).toFixed(2)+'%';
+			const rows=[];
+			const add=(label,fn,detail=false)=>rows.push({label,detail,values:columns.map(c=>c.won==null?'—':fn(c))});
+			const rate=k=>c=>c[k]+' / '+c.n+' · '+pct(c[k]/c.n);
+			add(p('Completed','攻略完了'),rate('won'));
+			add(p('First sortie S','一出撃目S'),rate('first'));
+			if(!test)add(p('No-retreat success','無撤退攻略'),rate('clean'));
+			add(p('Mean on success','成功時平均'),c=>c.won?seconds(c.st?.mean):p('— No success','— 成功なし'));
+			for(const q of [50,95,5,75,90,99]){
+				add(p('All runs','全試行')+' p'+String(q).padStart(2,'0'),c=>seconds(c.st?.quantile(q)),![50,95].includes(q));
+				add(p('Success','成功時')+' p'+String(q).padStart(2,'0'),c=>seconds(c.won?c.st?.quantile(q,c.won):null),true);
+			}
+			if(this.goalSeconds!==null)add(p('By target','目標時間内攻略率'),c=>c.st?pct(c.st.rate(this.goalSeconds)):'—');
+			add(p('First daytime S','一出撃目昼S'),rate('day'),true);
+			if(test)add(p('Retreat failure','撤退失敗'),rate('retreat'),true);
+			add(p('Cap failure','上限未達'),rate('capped'),true);
+			for(const [key,en,ja] of [['spent','Mean spent · all','全試行平均消費'],['failed','Mean spent · failures','失敗時平均消費'],['min','Fastest success','成功時最速'],['max','Slowest success','成功時最遅'],['std','Success SD','成功時標準偏差'],['worst5','Slowest 5% · success','成功時最遅側5%平均']])
+				add(p(en,ja),c=>seconds(c.st?.[key]),true);
+			return rows;
+		},
+		buildRtaColumns(test){
+			const bucket=this.results.timeIncludeBucket, goal=this.goalSeconds;
+			const cols=this.simSlotCompareCols.filter(c=>c.summary.rta).map(c=>{
+				const res=c.ind===this.simSlotActive?this.results:this.simSlots[c.ind].results;
+				const r=res?.rta, o=r?.outcome, n=r?.runs;
+				const col={...c,n};
+				if(!res?.rta?.active || !n || o?.versionRTA!==1)return {...col,reason:this.p2('Recalculate','再演算が必要')};
+				const won=test?o.clean:n-r.capped;
+				const clock=test?(bucket?o.testBucket:o.testBasic):(bucket?o.bucket:o.basic);
+				const st=outcomeStats(clock,n,won);
+				Object.assign(col,{won,st,day:r.dayCount,first:o.first,clean:o.clean,retreat:test?o.retreats:0,
+					capped:n-won-(test?o.retreats:0),approx:n>1000000});
+				if(c.unverified || (c.ind!==this.simSlotActive && c.summary.stale) || (c.ind!==this.simSlotActive && res.phase2Input!==c.summary.phase2Input))
+					col.reason=this.p2('Earlier result','条件変更済み');
+				else if(!st) col.reason=this.p2('Timing off / missing','時間OFF・欠損');
+				else col.key=commonRtaInput(c.summary.phase2Input);
+				return col;
+			});
+			const reference=cols.find(c=>c.ind===this.simSlotActive && c.key)||cols.find(c=>c.key);
+			for(const c of cols){
+				if(c.reason)continue;
+				if(!c.key || c.key!==reference?.key){c.reason=this.p2('Different conditions','条件相違');continue;}
+				c.objectives=[c.won/c.n,-c.st.quantile(50),-c.st.quantile(95)];
+				if(goal!==null)c.objectives.push(c.st.rate(goal));
+			}
+			const eligible=cols.filter(c=>c.objectives);
+			for(const c of eligible){
+				const better=eligible.filter(d=>dominates(d.objectives,c.objectives));
+				c.verdict=eligible.length<2?'—':better.length?this.p2('Dominated by ','優位な枠 ')+better.map(d=>d.name).join(', '):'○';
+			}
+			return cols;
+		},
 		onchangeRtaMode: function() {
 			// RTA's headline number is total time, so turn time statistics on for the user when that's already acknowledged
 			if (this.rtaMode) this.timeExpCut = true;
-			else this.rtaTestMode = false;
 			if (this.rtaMode && !this.includeTimeStats && SORTIE_RELEASE.storage.sim2_timeStatsVer == COMMON.TIME_BATTLE.VER) this.includeTimeStats = true;
 		},
 		onclickTimeStatsInfo: function(e) {
@@ -2676,7 +2684,7 @@ var UI_MAIN = Vue.createApp({
 		runStatsForSelection(input) {
 			const slot = this.simSlotActive, file = COMMON.UI_FILES?.activeId;
 			const view={
-				hasCF:this.fleetFMain.combined,hasSF:this.fleetFMain.type==CONST.SF,rtaTestMode:!!this.rtaTestMode,
+				hasCF:this.fleetFMain.combined,hasSF:this.fleetFMain.type==CONST.SF,
 				showCFWarning:!!(this.fleetFMain.combined || this.battles.some(battle=>+battle.formation==6 ||
 					battle.enemyComps.some(comp=>comp.fleet.combined || comp.fleet.formation==6))),
 			};
