@@ -2564,22 +2564,34 @@ var UI_MAIN = Vue.createApp({
 			const seconds=v=>v===Infinity?p('Not reached','未到達'):Number.isFinite(v)?+v.toFixed(3)+' s':'—';
 			const pct=v=>(100*v).toFixed(2)+'%';
 			const rows=[];
-			const add=(label,fn,detail=false)=>rows.push({label,detail,values:columns.map(c=>c.won==null?'—':fn(c))});
-			const rate=k=>c=>c[k]+' / '+c.n+' · '+pct(c[k]/c.n);
-			add(p('Completed','攻略完了'),rate('won'));
-			add(p('First sortie S','一出撃目S'),rate('first'));
-			if(!test)add(p('No-retreat success','無撤退攻略'),rate('clean'));
-			add(p('Mean on success','成功時平均'),c=>c.won?seconds(c.st?.mean):p('— No success','— 成功なし'));
+			const add=(label,value,detail=false,higher=false,format=seconds)=>{
+				const values=columns.map(c=>c.won==null?null:value(c));
+				const eligible=values.filter((v,i)=>columns[i].objectives && (Number.isFinite(v)||v===Infinity));
+				const best=higher?Math.max(...eligible):Math.min(...eligible);
+				const distinct=eligible.some(v=>v!==best);
+				const cells=columns.map((c,i)=>({
+					text:c.won==null?'—':format(values[i],c),
+					best:distinct && !!c.objectives && Number.isFinite(best) && values[i]===best
+				}));
+				rows.push({label,detail,cells});
+			};
+			const rate=(label,key,detail=false,higher=true)=>add(label,c=>c[key]/c.n,detail,higher,
+				(v,c)=>c[key]+' / '+c.n+' · '+pct(v));
+			rate(p('Completed','攻略完了'),'won');
+			rate(p('First sortie S','一出撃目S'),'first');
+			if(!test)rate(p('No-retreat success','無撤退攻略'),'clean');
+			add(p('Mean on success','成功時平均'),c=>c.st?.mean,false,false,
+				(v,c)=>c.won?seconds(v):p('— No success','— 成功なし'));
 			for(const q of [50,95,5,75,90,99]){
-				add(p('All runs','全試行')+' p'+String(q).padStart(2,'0'),c=>seconds(c.st?.quantile(q)),![50,95].includes(q));
-				add(p('Success','成功時')+' p'+String(q).padStart(2,'0'),c=>seconds(c.won?c.st?.quantile(q,c.won):null),true);
+				add(p('All runs','全試行')+' p'+String(q).padStart(2,'0'),c=>c.st?.quantile(q),![50,95].includes(q));
+				add(p('Success','成功時')+' p'+String(q).padStart(2,'0'),c=>c.won?c.st?.quantile(q,c.won):null,true);
 			}
-			if(this.goalSeconds!==null)add(p('By target','目標時間内攻略率'),c=>c.st?pct(c.st.rate(this.goalSeconds)):'—');
-			add(p('First daytime S','一出撃目昼S'),rate('day'),true);
-			if(test)add(p('Retreat failure','撤退失敗'),rate('retreat'),true);
-			add(p('Cap failure','上限未達'),rate('capped'),true);
+			if(this.goalSeconds!==null)add(p('By target','目標時間内攻略率'),c=>c.st?.rate(this.goalSeconds),false,true,v=>v==null?'—':pct(v));
+			rate(p('First daytime S','一出撃目昼S'),'day',true);
+			if(test)rate(p('Retreat failure','撤退失敗'),'retreat',true,false);
+			rate(p('Cap failure','上限未達'),'capped',true,false);
 			for(const [key,en,ja] of [['spent','Mean spent · all','全試行平均消費'],['failed','Mean spent · failures','失敗時平均消費'],['min','Fastest success','成功時最速'],['max','Slowest success','成功時最遅'],['std','Success SD','成功時標準偏差'],['worst5','Slowest 5% · success','成功時最遅側5%平均']])
-				add(p(en,ja),c=>seconds(c.st?.[key]),true);
+				add(p(en,ja),c=>c.st?.[key],true);
 			return rows;
 		},
 		buildRtaColumns(test){

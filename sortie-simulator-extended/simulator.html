@@ -846,7 +846,7 @@
 							<summary v-if="detail">{{p2('Detailed statistics','詳細統計')}}</summary>
 							<table>
 								<tr><th>{{$t('rta_runs')}}</th><th v-for="c in group.columns">{{c.name}} · {{c.n??'—'}} {{c.approx?'≈':''}}</th></tr>
-								<tr v-for="row in group.rows.filter(row=>row.detail===detail)"><th>{{row.label}}</th><td v-for="v in row.values">{{v}}</td></tr>
+								<tr v-for="row in group.rows.filter(row=>row.detail===detail)"><th>{{row.label}}</th><td v-for="cell in row.cells" :class="{ simSlotBest: cell.best }"><span v-if="cell.best" :title="$t('p23_best')" :aria-label="$t('p23_best')">★ </span>{{cell.text}}</td></tr>
 								<tr v-if="!detail"><th>{{p2('Pareto candidates','パレート候補')}}</th><td v-for="c in group.columns">{{c.reason||c.verdict}}</td></tr>
 							</table>
 						</component>
