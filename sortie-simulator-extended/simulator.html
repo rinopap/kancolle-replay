@@ -795,8 +795,8 @@
 					<span v-show="rtaMode" class="rtaOptions">
 						<label>{{$t('rta_resortie_time')}} <input type="number" min="0" step="0.5" v-model.number="rtaResortieTime"/>{{$t('rta_sec')}}</label>
 						<label>{{$t('rta_max_attempts')}} <input type="number" min="1" max="1000" v-model.number="rtaMaxAttempts"/></label>
+					<label><input type="checkbox" v-model="rtaTestMode" :disabled="!rtaMode"/>{{$t('rta_test_mode')}}</label> <span :title="$t('rta_test_mode_desc')" style="font-weight:bold;text-decoration:underline;cursor:help">(?)</span>
 					</span>
-					<div style="margin-left:20px"><label><input type="checkbox" v-model="rtaTestMode" :disabled="!rtaMode"/>{{$t('rta_test_mode')}}</label> <span :title="$t('rta_test_mode_desc')" style="font-weight:bold;text-decoration:underline;cursor:help">(?)</span></div>
 					<div class="note" v-show="rtaMode && !includeTimeStats">{{$t('rta_need_time_stats')}}</div>
 				</div>
 				<div>
@@ -838,7 +838,6 @@
 				<div class="note">{{$t('sim_slot_compare_note')}} <a href="#" @click.prevent="onclickClearSimSlotCompare">({{$t('clear')}})</a></div>
 				<section v-if="rtaColumns.length">
 					<strong>RTA · {{rtaTestMode?$t('rta_test_mode'):p2('Normal','通常')}}</strong>
-					<label><input type="checkbox" v-model="rtaTestMode">{{$t('rta_test_mode')}}</label>
 					<label><input type="checkbox" v-model="results.timeIncludeBucket">{{p2('Bucket time','バケツ時間込み')}}</label>
 					<label>{{p2('Target (s)','目標時間（秒）')}} <input type="number" min="0" step="any" style="width:7em" placeholder="300" v-model="rtaGoal" @change="rtaGoal=goalSeconds??''"></label>
 					<template v-for="detail in [false,true]">

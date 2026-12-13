@@ -904,7 +904,7 @@ var UI_MAIN = Vue.createApp({
 			let t = this.results.time, withBucket = this.results.timeIncludeBucket;
 			let mn = withBucket ? t._minAllBucket : t._minAllBasic, mx = withBucket ? t._maxAllBucket : t._maxAllBasic;
 			if (mn == null || mx == null) return null;
-			let tail = this._timeTail(withBucket ? t._samplesAllBucket : t._samplesAll);
+			let tail = t.savedTails?.[withBucket ? 1 : 0] ?? this._timeTail(withBucket ? t._samplesAllBucket : t._samplesAll);
 			let round3 = v => Math.round(1000*v)/1000;
 			return { min: round3(mn), p05: tail.p05, p95: tail.p95, max: round3(mx), worst5: tail.worst5 };
 		},
@@ -1988,6 +1988,40 @@ var UI_MAIN = Vue.createApp({
 			let sig = this.simSlots.map((s,i) => i == this.simSlotActive ? (this.results.active ? 'a'+(this._resultsVer || 0) : 0) : (s.results ? 1 : 0));
 			return JSON.stringify([CONVERT.uiToSave(this),slots,this.simSlotActive,includeResults?sig:null,this.simSlots.map(slot=>slot.enemySync)]);
 		},
+		_fileSlot(slot,includeResults) {
+			const plain=value=>value ? JSON.parse(JSON.stringify(value)) : null;
+			const entry={save:plain(slot.save),enemySync:slot.enemySync,summary:null,results:null};
+			if(!includeResults)return entry;
+			const result=slot.results, summary=slot.summary;
+			if(result?.rta?.outcome?.versionRTA!==1 || !result.rta.active || !result.showTime){
+				entry.summary=plain(summary);
+				entry.results=plain(result);
+				return entry;
+			}
+			// The time arrays are used only for the two legacy consumption tails.
+			// Keep the exact success distributions for arbitrary targets and quantiles.
+			const time=result.time;
+			const savedTails=time.savedTails ?? [this._timeTail(time._samplesAll),this._timeTail(time._samplesAllBucket)];
+			const outcome=result.rta.outcome;
+			entry.results=plain({...result,rta:{...result.rta,outcome:null},
+				time:{...time,savedTails,_samplesAll:[],_samplesAllBucket:[]}});
+			const copy=entry.results.rta.outcome={...outcome};
+			for(const key of ['basic','bucket','testBasic','testBucket']){
+				const clock=Vue.toRaw(outcome[key]);
+				copy[key]={...clock,times:Object.isFrozen(clock.times)?clock.times:plain(clock.times)};
+			}
+			// IndexedDB preserves shared references within a single record.
+			if(outcome.retreats===0){
+				copy.testBasic=copy.basic;
+				copy.testBucket=copy.bucket;
+			}
+			entry.summary=plain(summary);
+			if(entry.summary?.timeHist && summary.phase2Input===result.phase2Input){
+				entry.summary.timeHist.basic=entry.results.time._histogramAll;
+				entry.summary.timeHist.bucket=entry.results.time._histogramAllBucket;
+			}
+			return entry;
+		},
 		// everything that goes into one file: the whole simulator state, all slots A-G and their results
 		uiToFileData: function(includeResults) {
 			if (includeResults === undefined) includeResults = true;
@@ -1997,7 +2031,7 @@ var UI_MAIN = Vue.createApp({
 				fileVersion: 1,
 				save: toPlain(CONVERT.uiToSave(this)),
 				active: this.simSlotActive,
-				slots: this.simSlots.map(s => ({ save: toPlain(s.save), enemySync: s.enemySync, summary: includeResults ? toPlain(s.summary) : null, results: includeResults ? toPlain(s.results) : null })),
+				slots: this.simSlots.map(s => this._fileSlot(s,includeResults)),
 			};
 		},
 		// same string as fileStateStr() but built from stored file data, for a file whose page was reloaded
@@ -2418,6 +2452,7 @@ var UI_MAIN = Vue.createApp({
 				this.results.time._histogramNumAll = resultSim.time.all.num;
 				// frozen so Vue does not wrap 100k+ numbers in reactive proxies (slow slot switching / copying)
 				const snapshot = rows => Object.freeze(rows ? rows.slice() : []);
+				this.results.time.savedTails = null;
 				this.results.time._samplesAll = snapshot(resultSim.time.all.samples);
 				this.results.time._samplesAllBucket = snapshot(resultSim.time.all.samplesBucket);
 				// RTA: runs without a retreat (time statistics) and Kaplan-Meier data (time / bucket-inclusive time / finished flag)
