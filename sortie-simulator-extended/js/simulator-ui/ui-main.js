@@ -1836,11 +1836,11 @@ var UI_MAIN = Vue.createApp({
 			if (!this.simSlots[0].save) return; // slot A has no data yet to sync from
 			this._undoApplying = true;
 			this._resetBattlesToOne();
-			CONVERT.loadSave({
+			this.loadFormation({
 				battles: JSON.parse(JSON.stringify(this.simSlots[0].save.battles)),
 				startBranches: JSON.parse(JSON.stringify(this.simSlots[0].save.startBranches || [])),
 				startRoute: JSON.parse(JSON.stringify(this.simSlots[0].save.startRoute || {})),
-			},this);
+			});
 			this.$nextTick(() => { this._undoApplying = false; });
 		},
 		onclickClearSimSlotCompare: function() {
@@ -1951,21 +1951,25 @@ var UI_MAIN = Vue.createApp({
 			this._applySlotToUI(ind);
 		},
 		// load slot `ind` (its save, results and undo history) into the editing UI
-		_applySlotToUI: function(ind) {
+		loadFormation(data) {
+			// Partial snapshots omit the timing settings shared by all formations.
+			const rta=this.rtaMode ? {max:this.rtaMaxAttempts,resortieTime:this.rtaResortieTime,test:this.rtaTestMode} : null;
+			CONVERT.loadSave({...data,rta,timeExpCut:this.timeExpCut},this);
+		},
+		_applySlotToUI: function(ind, restoreFile=false) {
+			const bucket=this.results.timeIncludeBucket;
 			let slot = this.simSlots[ind];
 			this._undoApplying = true;
 			this._resetPlayerSide();
 			this._resetBattlesToOne();
 			let loadData = JSON.parse(JSON.stringify(slot.save));
-			// Slot snapshots omit the shared RTA settings stored by the file.
-			if(this.rtaMode) loadData.rta={max:this.rtaMaxAttempts,resortieTime:this.rtaResortieTime,test:this.rtaTestMode};
 			if (ind != 0 && slot.enemySync && this.simSlots[0].save) {
 				// synced to slot A: always pull A's current enemy fleet rather than this slot's own
 				loadData.battles = JSON.parse(JSON.stringify(this.simSlots[0].save.battles));
 				loadData.startBranches = JSON.parse(JSON.stringify(this.simSlots[0].save.startBranches || []));
 				loadData.startRoute = JSON.parse(JSON.stringify(this.simSlots[0].save.startRoute || { nextOff: false, x: null, y: null }));
 			}
-			CONVERT.loadSave(loadData,this);
+			this.loadFormation(loadData);
 			// stats accumulated in SIM belong to the previous slot's input; force a fresh run next time
 			SIM.resetStats();
 			if (slot.results) {
@@ -1977,6 +1981,7 @@ var UI_MAIN = Vue.createApp({
 				this.results.errors = [];
 				this.results.warnings = [];
 			}
+			if (!restoreFile) this.results.timeIncludeBucket=bucket;
 			this.undoStack = slot.undoStack || [this._undoSnapshotNow()];
 			this.redoStack = slot.redoStack || [];
 			this.$nextTick(() => { this._undoApplying = false; });
@@ -2084,7 +2089,7 @@ var UI_MAIN = Vue.createApp({
 				});
 				if (data.active >= 0 && data.active < SIM_SLOT_COUNT) this.simSlotActive = data.active;
 				if (!this.simSlots[this.simSlotActive].save) this.simSlots[this.simSlotActive].save = this._snapshotSlotSave();
-				this._applySlotToUI(this.simSlotActive);
+				this._applySlotToUI(this.simSlotActive,true);
 			} else {
 				this.numSim=COMMON.APP_PREFS.values.defaultTrials;
 				this.simSlots[0].save = this._snapshotSlotSave();
@@ -2227,7 +2232,7 @@ var UI_MAIN = Vue.createApp({
 				}
 			}
 			this._resetPlayerSide();
-			CONVERT.loadSave(JSON.parse(snap),this);
+			this.loadFormation(JSON.parse(snap));
 			SIM.resetStats();
 			this.$nextTick(() => {
 				this._undoApplying = false;
@@ -2602,7 +2607,8 @@ var UI_MAIN = Vue.createApp({
 		onupKm: function(e) { this._kmDrag = null; },
 		onchangeRtaMode: function() {
 			// RTA's headline number is total time, so turn time statistics on for the user when that's already acknowledged
-			if (!this.rtaMode) this.rtaTestMode = false;
+			if (this.rtaMode) this.timeExpCut = true;
+			else this.rtaTestMode = false;
 			if (this.rtaMode && !this.includeTimeStats && SORTIE_RELEASE.storage.sim2_timeStatsVer == COMMON.TIME_BATTLE.VER) this.includeTimeStats = true;
 		},
 		onclickTimeStatsInfo: function(e) {
