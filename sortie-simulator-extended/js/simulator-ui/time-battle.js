@@ -586,7 +586,7 @@ COMMON.TIME_BATTLE = {
 		let timeTotal = 0;
 		for (let obj of this.ANIMATIONS) {
 			if (!animationsTotal[obj.key]) continue;
-			timeTotal += animationsTotal[obj.key]*obj.time;
+			timeTotal += animationsTotal[obj.key]*(opts.durations?.[obj.key] ?? obj.time);
 		}
 		let result = {
 			animations: animationsTotal,
@@ -597,7 +597,7 @@ COMMON.TIME_BATTLE = {
 			let time = 0;
 			for (let obj of this.ANIMATIONS) {
 				if (!animations[obj.key]) continue;
-				time += animations[obj.key]*obj.time;
+				time += animations[obj.key]*(opts.durations?.[obj.key] ?? obj.time);
 			}
 			result.battles.push({ time: time, animations: animations });
 		}

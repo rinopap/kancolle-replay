@@ -285,7 +285,7 @@ var SIM = {
 				if (this._strayBlankLast) this._rtaState.numStrayBlank = (this._rtaState.numStrayBlank || 0) + 1;
 				for (let b of this._results.replay.battles) this._rtaState.battles.push(b);
 			} else {
-				let resultsTime = COMMON.TIME_BATTLE.getTimeStats(this._results.replay,{ expCut: !!dataInput.timeExpCut });
+				let resultsTime = COMMON.TIME_BATTLE.getTimeStats(this._results.replay,{ expCut: !!dataInput.timeExpCut, durations:dataInput.calibration?.seconds });
 				resultsTime.battles = this._foldByNode(resultsTime,this._results.replay.battles);
 				if (this._strayBlankLast) resultsTime.time += COMMON.TIME_BATTLE.STRAY_BLANK_TIME;
 				this._recordTime(resultsTime,numBuckets,!!(this.simResultPrev && this.simResultPrev.battleNum == dataInput.nodes.length));
@@ -1285,7 +1285,7 @@ var SIM = {
 					if(!this._rtaState.replayBase) continue;
 					// a sortie that ends in a retreat (as opposed to a stray node or a non-S boss result)
 					let partial = Object.assign({},this._rtaState.replayBase,{ battles: this._rtaState.battles });
-					retreatElapsed = COMMON.TIME_BATTLE.getTimeStats(partial,{ expCut: !!dataInput.timeExpCut }).time
+					retreatElapsed = COMMON.TIME_BATTLE.getTimeStats(partial,{ expCut: !!dataInput.timeExpCut, durations:dataInput.calibration?.seconds }).time
 						+ (attempts-1)*resortieTime + (this._rtaState.numStrayBlank || 0)*COMMON.TIME_BATTLE.STRAY_BLANK_TIME;
 					retreatBuckets = this._rtaState.numBuckets;
 				}
@@ -1307,7 +1307,7 @@ var SIM = {
 		if (!rta.replayBase) this.recordOutcome(r,success,attempts,retreated);
 		if (rta.replayBase) {
 			let replay = Object.assign({},rta.replayBase,{ battles: rta.battles });
-			let resultsTime = COMMON.TIME_BATTLE.getTimeStats(replay,{ expCut: !!dataInput.timeExpCut });
+			let resultsTime = COMMON.TIME_BATTLE.getTimeStats(replay,{ expCut: !!dataInput.timeExpCut, durations:dataInput.calibration?.seconds });
 			resultsTime.battles = this._foldByNode(resultsTime,rta.battles);
 			// time spent between sorties (returning to port, resupply, sortie select): user supplied
 			resultsTime.time += (attempts-1)*resortieTime;

@@ -304,6 +304,8 @@ var UI_MAIN = Vue.createApp({
 		autoBonus: null,
 		
 		canSim: true,
+        calibration:null, calibrationBusy:false, calibrationError:'',
+        researchText:'', profileText:'', useResearch:false, useProfile:false,
 		watchCondition: 'none',
 		watchCount: 0,
 		watchFound: false,
@@ -2626,7 +2628,49 @@ var UI_MAIN = Vue.createApp({
 			}
 			return cols;
 		},
-		onchangeRtaMode: function() {
+		loadTimingProfile(){
+            this.profileText=SORTIE_RELEASE.storage.kaaProfile || JSON.stringify({schema_version:1,catalog_version:'1',feature_version:'1',unit:'second',fallback:'legacy',model_version:'personal-1',status:'profile',animations:{nodeStart:{mean:COMMON.TIME_BATTLE.ANIMATIONS.find(a=>a.key==='nodeStart').time,status:'profile',sample_count:0}}},null,2);
+        },
+        async applyCalibration(reset=false) {
+            if(!this.canSim || this.calibrationBusy)return;
+            this.calibrationBusy=true;
+            this.calibrationError='';
+            try {
+                const seconds={}, signature={feature:1,mode:'fixed'};
+                const slots=['nodeStart','nodeEnd','nightPrompt','expResult'];
+                const invalid=()=>{throw Error(this.p2('Invalid or incompatible JSON','形式・版・秒数・対象を確認してください'))};
+                const check=(text,profile)=>{
+                    if(text.length>32768 || /\\u/.test(text))invalid();
+                    const x=SORTIE_RELEASE.parseImport(text);
+                    // Only plain ASCII keys and values are defined by contract v1.
+                    if(text.includes('\\') || (text.match(/"[^"]*"\s*:/g)||[]).length !==
+                       (JSON.stringify(x).match(/"[^"]*"\s*:/g)||[]).length)invalid();
+                    if(x.schema_version!==1 || x.catalog_version!=='1' || x.feature_version!=='1' ||
+                       x.unit!=='second'||x.fallback!=='legacy'||typeof x.model_version!=='string'||
+                       !/^[a-zA-Z0-9_.-]{1,64}$/.test(x.model_version) || x.status!==(profile?'profile':'candidate') ||
+                       !x.animations || Array.isArray(x.animations)||!Object.keys(x.animations).length ||
+                       Object.keys(x).some(k=>!['schema_version','catalog_version','feature_version','unit','fallback','model_version','status','animations'].includes(k)))invalid();
+                    for(const [k,v] of Object.entries(x.animations)){
+                        if(!COMMON.TIME_BATTLE.ANIMATIONS.some(a=>a.key===k)||k==='bucket'||slots.includes(k)!==profile||
+                            !v || !Number.isFinite(v.mean)||v.mean<=0||v.mean>120||!Number.isSafeInteger(v.sample_count)||
+                            v.sample_count<(profile?0:1)||v.status!==x.status||Object.keys(v).length!==3)invalid();
+                        seconds[k]=v.mean;
+                    }
+                    return x.model_version;
+                };
+                if(!reset && this.useResearch)signature.model=check(this.researchText,false);
+                if(!reset && this.useProfile)signature.profile=check(this.profileText,true);
+                const bytes=new TextEncoder().encode(JSON.stringify([signature,seconds]));
+                const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+                if(!this.canSim)return;
+                if(reset)SORTIE_RELEASE.storage.removeItem('kaaProfile');
+                else if(signature.profile)SORTIE_RELEASE.storage.kaaProfile=this.profileText;
+                this.calibration=Object.keys(seconds).length?{...signature,hash,seconds}:null;
+                if(reset){this.useResearch=this.useProfile=false;this.profileText=this.researchText=''}
+            } catch(e){this.calibrationError=String(e.message).slice(0,120)}
+            finally{this.calibrationBusy=false}
+        },
+        onchangeRtaMode: function() {
 			// RTA's headline number is total time, so turn time statistics on for the user when that's already acknowledged
 			if (this.rtaMode) this.timeExpCut = true;
 			if (this.rtaMode && !this.includeTimeStats && SORTIE_RELEASE.storage.sim2_timeStatsVer == COMMON.TIME_BATTLE.VER) this.includeTimeStats = true;
@@ -2721,7 +2765,11 @@ var UI_MAIN = Vue.createApp({
 		},
 		deploymentInputKey(input = CONVERT.uiToSimInput(this)) {
 			const { numSims, numSimThread, ...conditions } = input;
-			return JSON.stringify(conditions);
+			if(conditions.calibration){
+                const {seconds,...identity}=conditions.calibration;
+                conditions.calibration=identity;
+            }
+            return JSON.stringify(conditions);
 		},
 		
 		_getWatch: function(replay,numRun=0) {

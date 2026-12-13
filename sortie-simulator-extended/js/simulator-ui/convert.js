@@ -864,6 +864,7 @@ window.CONVERT = {
 			consts: null,
 			includeTimeStats: dataUI.includeTimeStats,
 			timeExpCut: !!dataUI.timeExpCut,
+            ...(dataUI.calibration ? {calibration: JSON.parse(JSON.stringify(dataUI.calibration))} : {}),
 			rta: !!dataUI.rtaMode,
 			rtaMaxAttempts: dataUI.rtaMaxAttempts,
 			rtaResortieTime: +dataUI.rtaResortieTime || 0,

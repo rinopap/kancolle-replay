@@ -2717,6 +2717,21 @@
 					<div class="settings-columns">
 						<div><section class="settings-group"><h3>{{$t('p221_language')}}</h3><div class="settings-choice" role="group" :aria-label="$t('p221_language')"><button type="button" :aria-pressed="$i18n.locale==='ja'" @click="setPreferenceLanguage('ja')">日本語</button><button type="button" :aria-pressed="$i18n.locale==='en'" @click="setPreferenceLanguage('en')">English</button></div></section>
 <section class="settings-group"><h3>{{$t('p221_theme')}}</h3><div class="settings-choice" role="group" :aria-label="$t('p221_theme')"><button type="button" :aria-pressed="appPrefs.theme==='light'" @click="changeAppPreference('theme','light')">{{$t('p221_light')}}</button><button type="button" :aria-pressed="appPrefs.theme==='dark'" @click="changeAppPreference('theme','dark')">{{$t('p221_dark')}}</button><button type="button" :aria-pressed="appPrefs.theme==='system'" @click="changeAppPreference('theme','system')">{{$t('p221_system')}}</button></div></section>
+<section class="settings-group"><details><summary>{{mainUI.p2('Animation timing','演出時間')}} · {{mainUI.calibration ? mainUI.calibration.hash.slice(0,8) : 'Legacy'}}</summary>
+<p>{{mainUI.p2('Missing values use Legacy. Unmeasured legacy zeros','未指定は旧値。旧版の未測定0秒')}} · nightTorpedo / nightSGCI · LBAS {{mainUI.p2('unsupported','未計上')}}</p>
+<fieldset :disabled="!mainUI.canSim || mainUI.calibrationBusy" style="min-width:0">
+<label><input type="checkbox" v-model="mainUI.useResearch">{{mainUI.p2('Research only · candidate JSON','研究用候補 JSON（未検証）')}}</label>
+<textarea style="width:100%" rows="2" maxlength="32768" v-model="mainUI.researchText"></textarea>
+<label><input type="checkbox" v-model="mainUI.useProfile">{{mainUI.p2('Personal replacement · profile JSON','個人補正 JSON（秒数置換）')}}</label>
+<p>nodeStart / nodeEnd / nightPrompt / expResult</p>
+<textarea style="width:100%" rows="4" maxlength="32768" v-model="mainUI.profileText"></textarea>
+<button type="button" @click="mainUI.loadTimingProfile()">{{mainUI.p2('Load saved profile','保存済み補正を読込')}}</button>
+<button type="button" @click="mainUI.applyCalibration()">{{mainUI.p2('Apply and save profile','適用・補正保存')}}</button>
+<button type="button" @click="mainUI.exportTimingProfile()">{{mainUI.p2('Export saved JSON','保存済みJSON出力')}}</button>
+<button type="button" @click="mainUI.applyCalibration(true)">{{mainUI.p2('Reset','初期化')}}</button>
+</fieldset><p role="alert">{{mainUI.calibrationError}}</p>
+<p v-if="mainUI.calibration">{{mainUI.calibration.model || 'Legacy'}} / {{mainUI.calibration.profile || '—'}} · {{mainUI.p2('Recalculate','再計算が必要です')}}</p>
+</details></section>
 <section class="settings-group"><h3>{{$t('p221_saving')}}</h3><label><input type="checkbox" :checked="appPrefs.confirmClose" @change="changeAppPreference('confirmClose',$event.target.checked,$event)"/> {{$t('p221_confirmClose')}}</label><br/><label><input type="checkbox" :checked="appPrefs.autoSave" @change="changeAppPreference('autoSave',$event.target.checked,$event)"/> {{$t('p221_autoSave')}}</label><p>{{$t('p221_auto_help')}}</p><label><input type="checkbox" v-model="saveResults" @change="persistUI"/>{{tr('fm_save_results')}}</label></section>
 <section class="settings-group"><h3>{{$t('p221_image')}}</h3><div class="settings-choice" role="group" :aria-label="$t('p221_image')"><button type="button" :aria-pressed="appPrefs.image==='png'" @click="changeAppPreference('image','png')">{{$t('p221_png')}}</button><button type="button" :aria-pressed="appPrefs.image==='jpeg'" @click="changeAppPreference('image','jpeg')">{{$t('p221_jpeg')}}</button></div></section>
 <section class="settings-group"><h3>{{$t('p221_hover')}}</h3><label><input type="checkbox" :checked="appPrefs.shipHover" @change="changeAppPreference('shipHover',$event.target.checked,$event)"/> {{$t('p221_shipHover')}}</label><br/><label><input type="checkbox" :checked="appPrefs.itemHover" @change="changeAppPreference('itemHover',$event.target.checked,$event)"/> {{$t('p221_itemHover')}}</label><br/><label>{{$t('p221_hoverDelay')}} <input type="number" min="0" :max="2000" step="1" :value="appPrefs.hoverDelay" :aria-label="$t('p221_hoverDelay')" @change="changeAppPreference('hoverDelay',$event.target.valueAsNumber,$event)"/> ms</label></section>
