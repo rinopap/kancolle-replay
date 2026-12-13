@@ -3,7 +3,7 @@
   "version": "v0.9.0-beta.1",
   "channel": "hosted-beta",
   "status": "READY_TO_DEPLOY",
-  "sourceCommit": "6e6dfeac55925bc701fea78406162f8636496ba5",
+  "sourceCommit": "07407cebd7a8be89ea631e18230647b7dafbd2c5",
   "sourceClean": true,
   "master": "e8e29f78da73ece7b5021d48ddcc279885c97309269308522660bc1ae3089832",
   "features": {
@@ -16,8 +16,8 @@
     "localShare": true,
     "localMigration": true
   },
-  "contentSha256": "82521fe4194731d07bfd6dd6fb95987aa0a7ac5e9ac80c93c9af914f6f0d1196",
-  "bytes": 19702407,
+  "contentSha256": "b6e5d11b76cb28739392c577a94c0d5fde873fad9a495d0d7d163d43e5dd34bd",
+  "bytes": 19702408,
   "files": [
     {
       "path": ".gitattributes",
@@ -12141,9 +12141,9 @@
     },
     {
       "path": "js/simulator-ui/time-battle.js",
-      "bytes": 21328,
-      "sha256": "f5bbc3594ea5df825ff8469de480834d9ffc3a5bf976e816afe3178aded46ac6",
-      "inputSha256": "f5bbc3594ea5df825ff8469de480834d9ffc3a5bf976e816afe3178aded46ac6",
+      "bytes": 21329,
+      "sha256": "3413567f1f14e604282137263b61a17b3907b17a1919ba886d25643f1262cffc",
+      "inputSha256": "3413567f1f14e604282137263b61a17b3907b17a1919ba886d25643f1262cffc",
       "rights": "APP",
       "origin": "phase4-source"
     },

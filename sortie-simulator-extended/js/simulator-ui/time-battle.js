@@ -292,7 +292,7 @@ COMMON.TIME_BATTLE = {
 			if (api[key]) waves.push(api[key]);
 		}
 		if (api.api_support_info && api.api_support_info.api_support_airatack) {
-			wave.push(api.api_support_info.api_support_airatack);
+			waves.push(api.api_support_info.api_support_airatack);
 		}
 		for (let wave of waves) {
 			for (let key of ['api_stage3','api_stage3_combined']) {
