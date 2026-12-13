@@ -832,10 +832,29 @@
 				<div v-for="warning in results.warnings">{{$t('sim_warning.' + warning.key, warning.args)}}</div>
 			</div>
 			
-			<div id="divSimSlotCompare" v-show="simSlotCompareRows.length || kmChart">
+			<div id="divSimSlotCompare" v-show="simSlotCompareRows.length || rtaColumns.length">
 				<h3 class="toggleHeader" @click="toggleSection('compare')">{{$t('sim_slot_compare')}} <span class="toggleArrow">{{sectionsOpen.compare ? '&#9660;' : '&#9654;'}}</span></h3>
 				<div v-show="sectionsOpen.compare" class="p3-scroll-region" role="region" tabindex="0" :aria-label="$t('sim_slot_compare')">
 				<div class="note">{{$t('sim_slot_compare_note')}} <a href="#" @click.prevent="onclickClearSimSlotCompare">({{$t('clear')}})</a></div>
+				<section v-if="rtaColumns.length">
+					<strong>RTA · {{rtaTestMode?$t('rta_test_mode'):p2('Normal','通常')}}</strong>
+					<label><input type="checkbox" v-model="rtaTestMode">{{$t('rta_test_mode')}}</label>
+					<label><input type="checkbox" v-model="results.timeIncludeBucket">{{p2('Bucket time','バケツ時間込み')}}</label>
+					<label>{{p2('Target (s)','目標時間（秒）')}} <input type="number" min="0" step="any" style="width:7em" placeholder="300" v-model="rtaGoal" @change="rtaGoal=goalSeconds??''"></label>
+					<template v-for="detail in [false,true]">
+						<component :is="detail?'details':'div'">
+							<summary v-if="detail">{{p2('Detailed statistics','詳細統計')}}</summary>
+							<table>
+								<tr><th>{{$t('rta_runs')}}</th><th v-for="c in rtaColumns">{{c.name}} · {{c.n??'—'}} {{c.approx?'≈':''}}</th></tr>
+								<tr v-for="row in rtaRows.filter(row=>row.detail===detail)"><th>{{row.label}}</th><td v-for="v in row.values">{{v}}</td></tr>
+								<tr v-if="!detail"><th>{{p2('Pareto candidates','パレート候補')}}</th><td v-for="c in rtaColumns">{{c.reason||c.verdict}}</td></tr>
+							</table>
+						</component>
+					</template>
+					<div class="note">{{p2('Observed candidates only. Small differences may be noise.','○は観測上の非支配候補。僅差は試行誤差の可能性があります。')}}</div>
+					<div class="note" v-if="rtaColumns.some(c=>c.approx)">{{p2('≈ 0.1 s upper bins. Target rate conservative.','≈ 0.1秒上端近似。目標率は保守値。')}}</div>
+				</section>
+				<div v-if="rtaColumns.length && simSlotCompareRows.length" class="note">{{p2('Per sortie · retreat includes diversions','出撃単位・撤退率は逸れを含む最終ノード未到達率')}}</div>
 				<table v-show="simSlotCompareRows.length">
 					<tr><th></th><th v-for="col in simSlotCompareCols" :class="{ simSlotColActive: col.ind == simSlotActive }">
 						{{$t('sim_slot_n',[col.name])}} <small v-if="col.unverified" :title="$t('p21_earlier_or_unverified_conditions')">{{$t('p21_earlier')}}</small>
@@ -843,7 +862,7 @@
 					<tr v-for="row in simSlotCompareRows"><th style="text-align:right">{{$t(row.label)}}</th><td v-for="cell in row.cells" :class="{ simSlotBest: cell.best }"><span v-if="cell.best" :title="$t('p23_best')" :aria-label="$t('p23_best')">★ </span>{{cell.text}}</td></tr>
 				</table>
 				<div class="kmChart" v-if="kmChart">
-					<div class="header">{{$t('rta_km_title')}}</div>
+					<div class="header">{{$t('rta_km_title')}} · {{rtaTestMode?$t('rta_test_mode'):p2('Normal','通常')}}</div>
 					<div class="kmTools">
 						<span>{{$t('rta_km_size')}} <button type="button" @click="kmSize(-0.2)">−</button><button type="button" @click="kmSize(0.2)">＋</button></span>
 						<span>{{$t('rta_km_xscale')}} <button type="button" @click="kmZoom('x',0.8)">−</button><button type="button" @click="kmZoom('x',1.25)">＋</button></span>
@@ -864,7 +883,7 @@
 							<text :x="14" :y="(kmChart.top+kmChart.bottom)/2" text-anchor="middle" class="kmAxisTitle" :transform="'rotate(-90 14 '+((kmChart.top+kmChart.bottom)/2)+')'">{{$t('rta_km_y')}}</text>
 						</g>
 						<clipPath id="kmClip"><rect :x="kmChart.left" :y="kmChart.top" :width="kmChart.right-kmChart.left" :height="kmChart.bottom-kmChart.top"/></clipPath>
-						<g clip-path="url(#kmClip)"><path v-for="c in kmChart.curves" :key="c.ind" :data-series="c.ind" :d="c.path" fill="none" :stroke="c.color" stroke-width="2" stroke-linejoin="round"/></g>
+						<g clip-path="url(#kmClip)"><line v-if="kmChart.goalX!=null" :x1="kmChart.goalX" :x2="kmChart.goalX" :y1="kmChart.top" :y2="kmChart.bottom" stroke="currentColor" stroke-dasharray="4 3"/><path v-for="c in kmChart.curves" :key="c.ind" :data-series="c.ind" :d="c.path" fill="none" :stroke="c.color" stroke-width="2" stroke-linejoin="round"/></g>
 					</svg>
 					<div class="kmLegend"><span v-for="c in kmChart.curves" :key="c.ind"><svg width="24" height="10" aria-hidden="true"><line :data-series="c.ind" x1="0" x2="24" y1="5" y2="5" :stroke="c.color" stroke-width="2"/></svg> {{$t('sim_slot_n',[c.name])}} (n={{c.n}})</span></div>
 					<div class="note">{{$t('rta_km_note')}}</div>
@@ -892,18 +911,15 @@
 							<tr><th style="text-align:right">{{$t('rta_runs')}}</th><td>{{results.rta.runs}}</td></tr>
 							<tr><th style="text-align:right">{{$t('rta_avg_attempts')}}</th><td><span class="resultBold">{{results.rta.avg}}</span> (±{{results.rta.stddev}})</td></tr>
 							<tr><th style="text-align:right">{{$t('rta_first_day_s')}}</th><td><span class="resultBold">{{results.rta.firstDayS}}%</span></td></tr>
-							<tr v-show="results.rta.capped"><th style="text-align:right">{{$t('rta_capped')}}</th><td class="noteBold">{{results.rta.capped}}</td></tr>
-							<tr v-show="results.showTime"><th style="text-align:right">{{$t('rta_total_time')}}</th><td><span class="resultBold">{{$t('x_sec',[resultsTimeAll])}}</span> (±{{$t('x_sec',[resultsTimeStddevAll])}})</td></tr>
-							<tr v-if="results.showTime && rtaStat && results.time._samplesDropped > 0"><td colspan="2" class="note tone-warning">{{$t('rta_sample_cap_note',[rtaStat.n.toLocaleString()])}}</td></tr>
-							<tr v-if="results.showTime && rtaStat && results.rta.testMode"><th style="text-align:right">{{$t('rta_stat_runs')}}</th><td>{{rtaStat.n}} / {{results.rta.runs}} <span class="note" style="color:inherit">({{$t('rta_stat_runs_note')}})</span></td></tr>
-							<tr v-if="results.showTime && resultsTimeExtremes"><th style="text-align:right">{{$t('rta_fastest_time')}}</th><td>{{$t('x_sec',[resultsTimeExtremes.min])}}</td></tr>
-							<tr v-if="results.showTime && resultsTimeExtremes"><th style="text-align:right">{{$t('rta_p05_time')}}</th><td>{{$t('x_sec',[resultsTimeExtremes.p05])}}</td></tr>
-							<tr v-if="results.showTime && resultsTimeExtremes"><th style="text-align:right">{{$t('rta_p95_time')}}</th><td>{{$t('x_sec',[resultsTimeExtremes.p95])}}</td></tr>
-							<tr v-if="results.showTime && resultsTimeExtremes"><th style="text-align:right">{{$t('rta_slowest_time')}}</th><td>{{$t('x_sec',[resultsTimeExtremes.max])}}</td></tr>
-							<tr v-if="results.showTime && resultsTimeExtremes"><th style="text-align:right">{{$t('rta_worst5_time')}}</th><td>{{$t('x_sec',[resultsTimeExtremes.worst5])}}</td></tr>
+							<tr v-if="results.rta.outcome?.versionRTA!==1"><td colspan="2">{{p2('Legacy result · recalculate','旧結果・再演算が必要')}}</td></tr>
+							<template v-for="c in rtaColumns.filter(c=>c.ind===simSlotActive && c.won!=null)">
+								<tr><th>{{rtaTestMode?$t('rta_test_mode'):p2('Normal','通常')}} · {{p2('Completed','攻略完了')}}</th><td>{{c.won}} / {{c.n}} ({{(100*c.won/c.n).toFixed(2)}}%)</td></tr>
+								<tr><th>{{p2('Mean on success','成功時平均')}}</th><td>{{c.st?.mean!=null?c.st.mean.toFixed(3)+' s':'—'}}</td></tr>
+								<tr><th>{{$t('rta_capped')}}</th><td>{{c.capped}}</td></tr>
+							</template>
 							</table>
 							<div class="divTimeHistogram">
-								<div>{{$t('rta_attempts_dist')}}</div>
+								<div>{{$t('rta_attempts_dist')}} · {{p2('Normal','通常')}}</div>
 								<div class="timeHistogramBar" v-for="d in results.rta.dist">
 									<div class="timeHistogramBarLabel">{{$t('rta_attempt_n',[d.label])}}</div>
 									<div class="timeHistogramBarTrack"><div class="timeHistogramBarFill" :style="{width: d.barPct + '%'}"></div></div>
@@ -1182,7 +1198,7 @@
 							</table>
 							<div><label><input type="checkbox" v-model="results.timeIncludeBucket"/>{{$t('include_repair_with_bucket')}}</label></div>
 							<div class="divTimeHistogram" v-show="resultsTimeHistogramBars.length">
-								<div>{{$t('time_histogram')}}</div>
+								<div>{{$t('time_histogram')}} <span v-if="results.rta.active">{{p2('Normal · all time spent','通常運用・全試行の消費時間')}}</span></div>
 								<div class="note">{{$t('time_histogram_desc')}}</div>
 								<div class="timeHistogramBar" v-for="bar in resultsTimeHistogramBars">
 									<div class="timeHistogramBarLabel">{{$t('x_sec',[bar.label])}}</div>

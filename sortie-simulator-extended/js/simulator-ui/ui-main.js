@@ -104,6 +104,57 @@ var UNDO_WATCH_KEYS = ['fleetWorkspace','fleetsFFriend','useFF','landBases'];
 
 // percentile results per (frozen) samples array, so switching slots does not re-sort 100k+ values
 var TIME_TAIL_CACHE = new WeakMap();
+const outcomeCache=new WeakMap();
+function outcomeStats(clock,n,won) {
+	if(!Number.isSafeInteger(n) || n<=0 || !Number.isSafeInteger(won) || won<0 || won>n || clock?.count!==n || !clock.times) return null;
+	if(outcomeCache.has(clock)) return outcomeCache.get(clock);
+	const times=Object.keys(clock.times).map(Number).sort((a,b)=>a-b);
+	if(times.some(t=>!Number.isSafeInteger(clock.times[t]) || clock.times[t]<=0))return null;
+	let total=0;
+	const counts=times.map(t=>total+=clock.times[t]);
+	if(total!==won || times.some(t=>!Number.isFinite(t)||t<0)) return null;
+	function lower(array,match) {
+		let lo=0,hi=array.length;
+		while(lo<hi){
+			const mid=(lo+hi)>>>1;
+			if(match(array[mid]))hi=mid;
+			else lo=mid+1;
+		}
+		return lo;
+	}
+	const quantile=(p,size=n)=>times[lower(counts,c=>c>=Math.ceil(p*size/100))]??Infinity;
+	const rate=t=>(counts[lower(times,x=>x>t)-1]||0)/n;
+	const tail=Math.ceil(won/20);
+	let sum=0,left=tail;
+	for(let i=times.length-1;left>0;i--){
+		const take=Math.min(left,clock.times[times[i]]);
+		sum+=take*times[i];
+		left-=take;
+	}
+	const mean=won?clock.sum/won:null;
+	const pts=[[0,0]],stride=Math.max(1,Math.ceil(times.length/800));
+	for(let i=0;i<times.length;i+=stride)pts.push([times[i],100*counts[i]/n]);
+	if(won)pts.push([times.at(-1),100*won/n]);
+	const stats={mean,std:won?Math.sqrt(Math.max(0,clock.squares/won-mean*mean)):null,
+		min:clock.minTime,max:clock.maxTime,worst5:tail?sum/tail:null,
+		spent:(clock.sum+clock.failed)/n,failed:n>won?clock.failed/(n-won):null,
+		pts,quantile,rate};
+	outcomeCache.set(clock,stats);
+	return stats;
+}
+function commonRtaInput(key) {
+	if(!key)return null;
+	let input;
+	try { input=JSON.parse(key); } catch { return null; }
+	if(!Array.isArray(input?.nodes) || input.nodes.some(node=>!node))return null;
+	const {fleetF,fleetSupportN,fleetSupportB,lbas,nodes,...common}=input;
+	if(!common.rta || !nodes)return null;
+	return JSON.stringify([common,nodes.map(({formationOverride,lbas,useNormalSupport,useSmoke,useBalloon,useAtoll,doNB,doNBCond,formationUseLAIfNoSpAttack,...node})=>node)]);
+}
+function dominates(a,b){
+	return a.every((v,i)=>v>=b[i]) && a.some((v,i)=>v>b[i]);
+}
+
 var TIME_STAT_CACHE = new WeakMap();
 var KM_COLORS = ['blue','red','green','amber','violet','teal','pink'].map(color=>'var(--ui-series-'+color+')');
 
@@ -263,7 +314,7 @@ var UI_MAIN = Vue.createApp({
 		includeTimeStats: false,
 		timeExpCut: false,
 		rtaMode: false,
-		rtaTestMode: false,
+		rtaTestMode: false, rtaGoal:"",
 		kmView: { size: 1, x0: null, x1: null, y0: null, y1: null },
 		rtaResortieTime: 0,
 		rtaMaxAttempts: 100,
@@ -618,6 +669,7 @@ var UI_MAIN = Vue.createApp({
 			});
 			let rows = [];
 			for (let def of defs) {
+				if(cols.some(c=>c.summary.rta) && def.key.startsWith('time'))continue;
 				let vals = colVals.map(c => c[def.key]);
 				if (vals.every(v => v == null)) continue;
 				let nums = vals.filter(v => v != null);
@@ -626,7 +678,7 @@ var UI_MAIN = Vue.createApp({
 				rows.push({
 					key: def.key,
 					label: def.label,
-					cells: vals.map(v => ({ text: v == null ? '-' : v + (def.suffix || ''), best: def.dir != 0 && !allSame && v === best })),
+					cells: vals.map(v => ({ text: v == null ? '-' : v + (def.suffix || ''), best: (!cols.some(c=>c.summary.rta) || this.rtaColumns.filter(c=>c.objectives).length===cols.length) && def.dir != 0 && !allSame && v === best })),
 				});
 			}
 			return rows;
@@ -823,7 +875,7 @@ var UI_MAIN = Vue.createApp({
 		},
 		// RTA: stats of the runs that did not include a retreat (null outside RTA mode)
 		rtaStat: function() {
-			if (!this.results.rta.active) return null;
+			if (!this.results.rta.active || this.results.rta.outcome) return null;
 			let t = this.results.time;
 			// test mode: only runs without a retreat; otherwise every run
 			if (this.results.rta.testMode) return this._timeStatsOf(this.results.timeIncludeBucket ? t._samplesStatBucket : t._samplesStat);
@@ -858,16 +910,73 @@ var UI_MAIN = Vue.createApp({
 		},
 
 		// one chart with a Kaplan-Meier curve per slot that has RTA results: x = time (s), y = runs not yet finished
-		kmChart: function() {
-			let withBucket = this.results.timeIncludeBucket, curves = [];
-			this.simSlots.forEach((slot,ind) => {
-				let k = slot.summary && slot.summary.km;
-				if (k) curves.push({ ind: ind, name: this.simSlotName(ind), n: k.n, pts: withBucket ? k.bucket : k.basic, color: KM_COLORS[ind % KM_COLORS.length] });
+		rtaRows(){
+			const p=(en,ja)=>this.p2(en,ja);
+			const seconds=v=>v===Infinity?p('Not reached','未到達'):Number.isFinite(v)?+v.toFixed(3)+' s':'—';
+			const pct=v=>(100*v).toFixed(2)+'%';
+			const rows=[];
+			const add=(label,fn,detail=false)=>rows.push({label,detail,values:this.rtaColumns.map(c=>c.won==null?'—':fn(c))});
+			const rate=k=>c=>c[k]+' / '+c.n+' · '+pct(c[k]/c.n);
+			add(p('Completed','攻略完了'),rate('won'));
+			add(p('First sortie S','一出撃目S'),rate('first'));
+			if(!this.rtaTestMode)add(p('No-retreat success','無撤退攻略'),rate('clean'));
+			add(p('Mean on success','成功時平均'),c=>c.won?seconds(c.st?.mean):p('— No success','— 成功なし'));
+			for(const q of [50,95,5,75,90,99]){
+				add(p('All runs','全試行')+' p'+String(q).padStart(2,'0'),c=>seconds(c.st?.quantile(q)),![50,95].includes(q));
+				add(p('Success','成功時')+' p'+String(q).padStart(2,'0'),c=>seconds(c.won?c.st?.quantile(q,c.won):null),true);
+			}
+			if(this.goalSeconds!==null)add(p('By target','目標時間内攻略率'),c=>c.st?pct(c.st.rate(this.goalSeconds)):'—');
+			add(p('First daytime S','一出撃目昼S'),rate('day'),true);
+			if(this.rtaTestMode)add(p('Retreat failure','撤退失敗'),rate('retreat'),true);
+			add(p('Cap failure','上限未達'),rate('capped'),true);
+			for(const [key,en,ja] of [['spent','Mean spent · all','全試行平均消費'],['failed','Mean spent · failures','失敗時平均消費'],['min','Fastest success','成功時最速'],['max','Slowest success','成功時最遅'],['std','Success SD','成功時標準偏差'],['worst5','Slowest 5% · success','成功時最遅側5%平均']])
+				add(p(en,ja),c=>seconds(c.st?.[key]),true);
+			return rows;
+		},
+		goalSeconds(){
+			const t=this.rtaGoal;
+			return t!=='' && Number.isFinite(+t) && +t>=0 ? +t : null;
+		},
+		rtaColumns(){
+			const test=this.rtaTestMode, bucket=this.results.timeIncludeBucket, goal=this.goalSeconds;
+			const cols=this.simSlotCompareCols.filter(c=>c.summary.rta).map(c=>{
+				const res=c.ind===this.simSlotActive?this.results:this.simSlots[c.ind].results;
+				const r=res?.rta, o=r?.outcome, n=r?.runs;
+				const col={...c,n};
+				if(!res?.rta?.active || !n || o?.versionRTA!==1)return {...col,reason:this.p2('Recalculate','再演算が必要')};
+				const won=test?o.clean:n-r.capped;
+				const clock=test?(bucket?o.testBucket:o.testBasic):(bucket?o.bucket:o.basic);
+				const st=outcomeStats(clock,n,won);
+				Object.assign(col,{won,st,day:r.dayCount,first:o.first,clean:o.clean,retreat:test?o.retreats:0,
+					capped:n-won-(test?o.retreats:0),approx:n>1000000});
+				if(c.unverified || (c.ind!==this.simSlotActive && c.summary.stale) || (c.ind!==this.simSlotActive && res.phase2Input!==c.summary.phase2Input))
+					col.reason=this.p2('Earlier result','条件変更済み');
+				else if(!st) col.reason=this.p2('Timing off / missing','時間OFF・欠損');
+				else col.key=commonRtaInput(c.summary.phase2Input);
+				return col;
 			});
+			const reference=cols.find(c=>c.ind===this.simSlotActive && c.key)||cols.find(c=>c.key);
+			for(const c of cols){
+				if(c.reason)continue;
+				if(!c.key || c.key!==reference?.key){c.reason=this.p2('Different conditions','条件相違');continue;}
+				c.objectives=[c.won/c.n,-c.st.quantile(50),-c.st.quantile(95)];
+				if(goal!==null)c.objectives.push(c.st.rate(goal));
+			}
+			const eligible=cols.filter(c=>c.objectives);
+			for(const c of eligible){
+				const better=eligible.filter(d=>dominates(d.objectives,c.objectives));
+				c.verdict=eligible.length<2?'—':better.length?this.p2('Dominated by ','優位な枠 ')+better.map(d=>d.name).join(', '):'○';
+			}
+			return cols;
+		},
+		kmChart: function() {
+			const curves=this.rtaColumns.filter(c=>c.objectives).map(c=>({
+				ind:c.ind,name:c.name,n:c.n,pts:c.st.pts,color:KM_COLORS[c.ind%KM_COLORS.length]
+			}));
 			if (!curves.length) return null;
 			let sz = this.kmView.size || 1;
 			let W = Math.round(640*sz), H = Math.round(340*sz), L = 64, R = 20, T = 16, B = 52;
-			let xMax = Math.max(1,...curves.map(c => c.pts[c.pts.length-1][0])), yMax = Math.max(1,...curves.map(c => c.n));
+			let xMax = Math.max(1,this.goalSeconds||0,...curves.map(c => c.pts[c.pts.length-1][0])), yMax = 100;
 			let nice = (min,max,count) => {
 				let raw = (max-min)/count, pow = Math.pow(10,Math.floor(Math.log10(raw))), f = raw/pow;
 				let step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10)*pow, ticks = [];
@@ -885,10 +994,10 @@ var UI_MAIN = Vue.createApp({
 			for (let c of curves) {
 				let d = 'M'+f(px(c.pts[0][0]))+','+f(py(c.pts[0][1]));
 				for (let i=1; i<c.pts.length; i++) d += ' H'+f(px(c.pts[i][0]))+' V'+f(py(c.pts[i][1])); // step function
-				c.path = d;
+				c.path = d+' H'+f(px(xEnd));
 			}
 			return {
-				w: W, h: H, left: L, right: W-R, top: T, bottom: H-B, curves: curves,
+				goalX:this.goalSeconds===null?null:px(this.goalSeconds), w: W, h: H, left: L, right: W-R, top: T, bottom: H-B, curves: curves,
 				xEnd: xEnd, yEnd: yEnd, vx0: vx0, vx1: vx1, vy0: vy0, vy1: vy1,
 				zoomed: vw.x0 != null || vw.x1 != null || vw.y0 != null || vw.y1 != null || sz != 1,
 				xTicks: xt.map(v => ({ v: v, x: f(px(v)) })), yTicks: yt.map(v => ({ v: v, y: f(py(v)) })),
@@ -1374,33 +1483,6 @@ var UI_MAIN = Vue.createApp({
 			if (Object.isFrozen(arr)) TIME_STAT_CACHE.set(arr,res);
 			return res;
 		},
-		// Kaplan-Meier estimate of "runs not yet finished" over time: [[t, expected number of unfinished runs]], event = 1 finished / 0 censored
-		_kmCurve: function(T,E) {
-			let N = T.length;
-			if (!N) return null;
-			let idx = new Array(N);
-			for (let i=0; i<N; i++) idx[i] = i;
-			idx.sort((a,b) => (T[a]-T[b]) || (E[b]-E[a])); // finishes before censorings at equal times
-			let risk = N, S = 1, pts = [[0,N]], i = 0;
-			while (i < N) {
-				let t = T[idx[i]], d = 0, c = 0;
-				while (i < N && T[idx[i]] == t) { if (E[idx[i]]) d++; else c++; i++; }
-				if (d > 0 && risk > 0) { S *= 1 - d/risk; pts.push([Math.round(1000*t)/1000,Math.round(1000*S*N)/1000]); }
-				risk -= d + c;
-			}
-			if (pts.length > 3000) {
-				// thin in 1500 narrow x-bins, keeping the first and the last point of each bin: for a step curve that
-				// keeps the exact outline at the bin resolution (the chart can be zoomed, so no coarser thinning)
-				let cell = pts[pts.length-1][0]/1500, out = [], lastBin = -1;
-				for (let p of pts) {
-					let c = Math.floor(p[0]/cell);
-					if (c != lastBin) { out.push(p); lastBin = c; out.push(p); }
-					else out[out.length-1] = p;
-				}
-				pts = out.filter((p,i) => i == 0 || p !== out[i-1]);
-			}
-			return { n: N, pts: pts };
-		},
 		_binHistogram: function(hist,totalNum,binning) {
 			let bars = [];
 			if (!binning || !totalNum) return bars;
@@ -1804,6 +1886,7 @@ var UI_MAIN = Vue.createApp({
 		_saveActiveSlot: function() {
 			let slot = this.simSlots[this.simSlotActive];
 			slot.save = this._snapshotSlotSave();
+			if(slot.summary)slot.summary.stale=this.resultIsStale;
 			slot.results = this.results.active ? this._cloneResults() : null;
 			slot.undoStack = this.undoStack;
 			slot.redoStack = this.redoStack;
@@ -1811,7 +1894,8 @@ var UI_MAIN = Vue.createApp({
 		// deep copy of the results; the (frozen) per-run sample arrays are shared by reference instead of copied
 		_cloneResults: function() {
 			let big = ['_samplesAll','_samplesAllBucket','_samplesStat','_samplesStatBucket','_kmT','_kmTB','_kmE'];
-			let res = JSON.parse(JSON.stringify(this.results,(k,v) => big.includes(k) ? undefined : v));
+			let res = JSON.parse(JSON.stringify(this.results,(k,v) => big.includes(k) || k==='outcome' ? undefined : v));
+			if(this.results.rta?.outcome)res.rta.outcome=this.results.rta.outcome;
 			res.phase2Input = this.resultInput;
 			if (res.time) {
 				for (let k of big) res.time[k] = this.results.time[k];
@@ -1841,17 +1925,6 @@ var UI_MAIN = Vue.createApp({
 					num: t._histogramNumAll,
 					basic: Object.assign({},t._histogramAll), bucket: Object.assign({},t._histogramAllBucket),
 				};
-				if (r.rta.active) {
-					// time statistics (runs without a retreat) and the Kaplan-Meier curves, for both bucket variants
-					if (r.rta.testMode) {
-						summary.rtaStat = { basic: this._timeStatsOf(t._samplesStat), bucket: this._timeStatsOf(t._samplesStatBucket) };
-						summary.retreatRuns = t._numRetreatRuns;
-						let kmB = this._kmCurve(t._kmT,t._kmE), kmK = this._kmCurve(t._kmTB,t._kmE);
-						if (kmB) summary.km = { n: kmB.n, basic: kmB.pts, bucket: kmK.pts };
-					} else {
-						summary.rtaStat = { basic: this._timeStatsOf(t._samplesAll), bucket: this._timeStatsOf(t._samplesAllBucket) };
-					}
-				}
 				summary.time = this.resultsTimeAll;
 				summary.timeStddev = this.resultsTimeStddevAll;
 				let ex = this.resultsTimeExtremes;
@@ -1884,6 +1957,8 @@ var UI_MAIN = Vue.createApp({
 			this._resetPlayerSide();
 			this._resetBattlesToOne();
 			let loadData = JSON.parse(JSON.stringify(slot.save));
+			// Slot snapshots omit the shared RTA settings stored by the file.
+			if(this.rtaMode) loadData.rta={max:this.rtaMaxAttempts,resortieTime:this.rtaResortieTime,test:this.rtaTestMode};
 			if (ind != 0 && slot.enemySync && this.simSlots[0].save) {
 				// synced to slot A: always pull A's current enemy fleet rather than this slot's own
 				loadData.battles = JSON.parse(JSON.stringify(this.simSlots[0].save.battles));
@@ -2282,6 +2357,12 @@ var UI_MAIN = Vue.createApp({
 			let rtaRes = resultSim.rta;
 			if (this.results.rta.active = !!(rtaRes && rtaRes.runs)) {
 				this.results.rta.testMode = view.rtaTestMode;
+				for(const clock of [rtaRes.outcome.basic,rtaRes.outcome.bucket,rtaRes.outcome.testBasic,rtaRes.outcome.testBucket]){
+					Object.freeze(clock.times);
+					Object.freeze(clock);
+				}
+				this.results.rta.outcome = Object.freeze(rtaRes.outcome);
+				this.results.rta.dayCount = rtaRes.firstDayS||0;
 				let runs = rtaRes.runs, mean = rtaRes.attempts/runs;
 				this.results.rta.runs = runs;
 				this.results.rta.attempts = rtaRes.attempts;

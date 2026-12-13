@@ -3,7 +3,7 @@
   "version": "v0.9.0-beta.1",
   "channel": "hosted-beta",
   "status": "READY_TO_DEPLOY",
-  "sourceCommit": "3841bfd7055655d919f97be4d266de218ba0dc02",
+  "sourceCommit": "0d3c656896bef18dc197e6ddd62553a107a56edb",
   "sourceClean": true,
   "master": "e8e29f78da73ece7b5021d48ddcc279885c97309269308522660bc1ae3089832",
   "features": {
@@ -16,8 +16,8 @@
     "localShare": true,
     "localMigration": true
   },
-  "contentSha256": "f7acadc7ef5ffb28f9a26fad56ff513381b7e2b9fae7e7aee671fa2b584758e1",
-  "bytes": 19685839,
+  "contentSha256": "d517934c75f1a58afafd0e7afaeecdf4f312cfa330b77d8b690d0aeb5e89c061",
+  "bytes": 19693885,
   "files": [
     {
       "path": ".gitattributes",
@@ -61,9 +61,9 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 1009,
-      "sha256": "38884b38ad2c64924876727c135815013b9ca7e685da59bce77f71513dc4aa7c",
-      "inputSha256": "38884b38ad2c64924876727c135815013b9ca7e685da59bce77f71513dc4aa7c",
+      "bytes": 1166,
+      "sha256": "020c23983e49b87a5af2e28d1468f25a916ca58cefd1e83e4458b7829cd0bc93",
+      "inputSha256": "020c23983e49b87a5af2e28d1468f25a916ca58cefd1e83e4458b7829cd0bc93",
       "rights": "BETA-DOC",
       "origin": "phase4-beta-docs"
     },
@@ -109,9 +109,9 @@
     },
     {
       "path": "USER_GUIDE.md",
-      "bytes": 2955,
-      "sha256": "2d708f1ea18337665a3bb9bf5beb90d6587e7a2d20fdf96777dc863f0ed6033e",
-      "inputSha256": "2d708f1ea18337665a3bb9bf5beb90d6587e7a2d20fdf96777dc863f0ed6033e",
+      "bytes": 4162,
+      "sha256": "52f2aa31aec33525f591a87ac8d27576df5e1fd6441b9e693eba69eec8771bc5",
+      "inputSha256": "52f2aa31aec33525f591a87ac8d27576df5e1fd6441b9e693eba69eec8771bc5",
       "rights": "BETA-DOC",
       "origin": "phase4-beta-docs"
     },
@@ -11829,17 +11829,17 @@
     },
     {
       "path": "js/data/strings_en.json",
-      "bytes": 80230,
-      "sha256": "fbd71dc28f45d14c5b2ee53ff88369e613087bc9d1ed19c3a04f07bb1272d09a",
-      "inputSha256": "fbd71dc28f45d14c5b2ee53ff88369e613087bc9d1ed19c3a04f07bb1272d09a",
+      "bytes": 80069,
+      "sha256": "1edd6b4b2fa806227db586edf18ca00546251cc2e62483e90f92fff687efc9eb",
+      "inputSha256": "1edd6b4b2fa806227db586edf18ca00546251cc2e62483e90f92fff687efc9eb",
       "rights": "APP",
       "origin": "phase4-source"
     },
     {
       "path": "js/data/strings_ja.json",
-      "bytes": 91658,
-      "sha256": "084e119e542e65c5c7c19d8b2581166df34bf203d82e996addf0a3a8137b4be8",
-      "inputSha256": "084e119e542e65c5c7c19d8b2581166df34bf203d82e996addf0a3a8137b4be8",
+      "bytes": 91411,
+      "sha256": "c8ae03f56de6c7f9185fa74cd10ed272babad1538769dddd0e3e8e5d2d021cc1",
+      "inputSha256": "c8ae03f56de6c7f9185fa74cd10ed272babad1538769dddd0e3e8e5d2d021cc1",
       "rights": "APP",
       "origin": "phase4-source"
     },
@@ -12133,9 +12133,9 @@
     },
     {
       "path": "js/simulator-ui/sim-interface.js",
-      "bytes": 65437,
-      "sha256": "68e526ed5010818d83efb2de333e3024b57d42393d09b4226f302bba8cb5f111",
-      "inputSha256": "68e526ed5010818d83efb2de333e3024b57d42393d09b4226f302bba8cb5f111",
+      "bytes": 66708,
+      "sha256": "98ef3ecc38b123cb1383a0f9abaf399c9d168cc7f25cd45c77580a4fc9447450",
+      "inputSha256": "98ef3ecc38b123cb1383a0f9abaf399c9d168cc7f25cd45c77580a4fc9447450",
       "rights": "APP",
       "origin": "phase4-source"
     },
@@ -12149,9 +12149,9 @@
     },
     {
       "path": "js/simulator-ui/ui-main.js",
-      "bytes": 193563,
-      "sha256": "f7bdb65a5802ef244e3a9f9780c4c48ab1cd310241ed4f2b7ba7e8b706ea413b",
-      "inputSha256": "0b74b4e733c2d8da5237b632571339e632ea69595652e7988280610a27a23523",
+      "bytes": 198271,
+      "sha256": "1eb276423734686440decdc7d8b279c38c62da557ebc7c92f3b4cbe5c4fd7534",
+      "inputSha256": "c5fcc475f623fdfb9b7c20aa7d0f9edf65bf47763c0d56dc6c6fe1494a4c93ff",
       "rights": "APP",
       "origin": "phase4-source"
     },
@@ -12197,9 +12197,9 @@
     },
     {
       "path": "simulator.html",
-      "bytes": 230566,
-      "sha256": "abd9da62baa40f9a08a64c9416a29d24d1eb3411051b31c0a9640d6613ed813f",
-      "inputSha256": "c6e786dc70b1f98533f3eae59be67783d9b11a773af616308e2a052ef144f104",
+      "bytes": 231677,
+      "sha256": "d4ceedffbf9067eec77494c10e8187cfbfa1a71c3cb933378e8360eae6c960ac",
+      "inputSha256": "2835a52e09ac554f24d04e537848c267d6fb24bafa08428b9b0fee14cccba64f",
       "rights": "APP",
       "origin": "phase4-source"
     },

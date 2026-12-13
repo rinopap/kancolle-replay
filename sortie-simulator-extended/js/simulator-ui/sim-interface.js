@@ -117,7 +117,7 @@ var SIM = {
 			totalUnderway: 0,
 			totalCanAdvanceAfter: 0,
 			nodes: [],
-			rta: { runs: 0, attempts: 0, capped: 0, sumSq: 0, firstDayS: 0, histogram: {} },
+			rta: { outcome: this.newOutcome(), runs: 0, attempts: 0, capped: 0, sumSq: 0, firstDayS: 0, histogram: {} },
 			time: {
 				all: { num: 0, time: 0, sumSq: 0, sumSqBucket: 0, minTime: null, maxTime: null, minTimeBucket: null, maxTimeBucket: null, samples: [], samplesBucket: [], samplesStat: [], samplesStatBucket: [], samplesKmT: [], samplesKmTB: [], samplesKmE: [], numRetreatRuns: 0, droppedSamples: 0, animations: {}, histogram: {}, histogramBucket: {} },
 				completed: { num: 0, time: 0, sumSq: 0, sumSqBucket: 0, animations: {}, histogram: {}, histogramBucket: {} },
@@ -1229,6 +1229,40 @@ var SIM = {
 	// one simulated "run". Normally that's a single sortie; in RTA mode the sortie is repeated after a
 	// retreat (or a boss result below S) until the boss is S-ranked, and time counts from the first
 	// sortie to the boss S as one run.
+	binTimes(times) {
+		const bins={};
+		for(const [key,n] of Object.entries(times)){
+			const upper=Math.ceil(+key*10)/10;
+			bins[upper]=(bins[upper]||0)+n;
+		}
+		return bins;
+	},
+	newOutcome() {
+		const clock = () => ({count:0, sum:0, squares:0, failed:0, minTime:null, maxTime:null, times:{}});
+		return {versionRTA:1, first:0, clean:0, retreats:0, basic:clock(), bucket:clock(), testBasic:clock(), testBucket:clock()};
+	},
+	recordOutcome(r, success, attempts, retreat, time, bucket, stop, stopBucket) {
+		const o=r.outcome;
+		if(success && attempts===1) o.first++;
+		if(retreat) o.retreats++;
+		else if(success) o.clean++;
+		const add=(clock,won,t)=>{
+			if(!Number.isFinite(t) || t<0) return;
+			clock.count++;
+			if(clock.count===CONST.sampleCapTotal+1) clock.times=this.binTimes(clock.times);
+			if(!won){clock.failed+=t;return;}
+			clock.sum+=t;
+			clock.squares+=t*t;
+			clock.minTime=Math.min(clock.minTime??t,t);
+			clock.maxTime=Math.max(clock.maxTime??t,t);
+			const key=clock.count>CONST.sampleCapTotal?Math.ceil(t*10)/10:t;
+			clock.times[key]=(clock.times[key]||0)+1;
+		};
+		add(o.basic,success,time);
+		add(o.bucket,success,bucket);
+		add(o.testBasic,success&&!retreat,retreat?stop:time);
+		add(o.testBucket,success&&!retreat,retreat?stopBucket:bucket);
+	},
 	_doSimRun: function(dataInput,dataReplay) {
 		if (!dataInput.rta) {
 			this._doSimSortie(dataInput,dataReplay);
@@ -1238,20 +1272,24 @@ var SIM = {
 		this._rtaState = { battles: [], numBuckets: 0, replayBase: null };
 		let attempts = 0, success = false;
 		let resortieTime = +dataInput.rtaResortieTime || 0;
+		let retreated = false;
 		let retreatElapsed = null, retreatBuckets = 0; // elapsed time (and bucket count) when this run's first retreat happened
 		try {
 			while (attempts < maxAttempts) {
 				attempts++;
 				this._doSimSortie(dataInput,dataReplay);
-				if (this._endReasonLast == 'retreat' && retreatElapsed == null && this._rtaState.replayBase) {
+				let prev = this.simResultPrev;
+				if (prev && prev.battleNum == dataInput.nodes.length && prev.result.rank == 'S') { success = true; break; }
+				if(this._endReasonLast === 'retreat' && !retreated) {
+					retreated=true;
+					if(!this._rtaState.replayBase) continue;
 					// a sortie that ends in a retreat (as opposed to a stray node or a non-S boss result)
 					let partial = Object.assign({},this._rtaState.replayBase,{ battles: this._rtaState.battles });
 					retreatElapsed = COMMON.TIME_BATTLE.getTimeStats(partial,{ expCut: !!dataInput.timeExpCut }).time
 						+ (attempts-1)*resortieTime + (this._rtaState.numStrayBlank || 0)*COMMON.TIME_BATTLE.STRAY_BLANK_TIME;
 					retreatBuckets = this._rtaState.numBuckets;
 				}
-				let prev = this.simResultPrev;
-				if (prev && prev.battleNum == dataInput.nodes.length && prev.result.rank == 'S') { success = true; break; }
+
 			}
 		} finally {
 			var rta = this._rtaState;
@@ -1266,6 +1304,7 @@ var SIM = {
 		// finished on the first sortie by taking S at the boss in the day battle (night battle not needed)
 		let nodeLast = dataInput.nodes[dataInput.nodes.length-1];
 		if (attempts == 1 && success && !nodeLast.NBOnly && this.simResultPrev && this.simResultPrev.result.rankDayEnd == 'S') r.firstDayS = (r.firstDayS || 0) + 1;
+		if (!rta.replayBase) this.recordOutcome(r,success,attempts,retreated);
 		if (rta.replayBase) {
 			let replay = Object.assign({},rta.replayBase,{ battles: rta.battles });
 			let resultsTime = COMMON.TIME_BATTLE.getTimeStats(replay,{ expCut: !!dataInput.timeExpCut });
@@ -1274,20 +1313,10 @@ var SIM = {
 			resultsTime.time += (attempts-1)*resortieTime;
 			resultsTime.time += (rta.numStrayBlank || 0)*COMMON.TIME_BATTLE.STRAY_BLANK_TIME; // blank stray cells reached
 			this._recordTime(resultsTime,rta.numBuckets,success);
-			// Time statistics (average, percentiles...) leave out runs that include a retreat; the histogram keeps every run.
-			// Kaplan-Meier: a run is "finished" at its total time when it ends in a boss S, and censored when it was cut off
-			// by the attempt cap, or at the moment of its first retreat.
-			let tAll = this._results.time.all;
-			let bucketUnit = COMMON.TIME_BATTLE.ANIMATIONS.find(a => a.key == 'bucket').time;
-			let tBucket = resultsTime.time + rta.numBuckets*bucketUnit;
-			let kmRoom = tAll.samplesKmT.length < this._sampleCap;
-			if (retreatElapsed == null) {
-				if (tAll.samplesStat.length < this._sampleCap) { tAll.samplesStat.push(resultsTime.time); tAll.samplesStatBucket.push(tBucket); }
-				if (kmRoom) { tAll.samplesKmT.push(resultsTime.time); tAll.samplesKmTB.push(tBucket); tAll.samplesKmE.push(success ? 1 : 0); }
-			} else {
-				tAll.numRetreatRuns++;
-				if (kmRoom) { tAll.samplesKmT.push(retreatElapsed); tAll.samplesKmTB.push(retreatElapsed + retreatBuckets*bucketUnit); tAll.samplesKmE.push(0); }
-			}
+			const unit=COMMON.TIME_BATTLE.ANIMATIONS.find(a=>a.key==='bucket').time;
+			this.recordOutcome(r,success,attempts,retreated,resultsTime.time,resultsTime.time+rta.numBuckets*unit,
+				retreatElapsed,retreatElapsed==null?null:retreatElapsed+retreatBuckets*unit);
+
 		}
 	},
 	
@@ -1333,7 +1362,7 @@ var SIM = {
 			const includeAPI = this._isIncludeAPI(dataInput);
 			self.C = includeAPI ? 2 : false;
 			const equivalentInput = { ...previousInput, numSims: dataInput.numSims, numSimThread: dataInput.numSimThread };
-			const doReset = !this._inputEquivalent(dataInput,equivalentInput);
+			const doReset = (dataInput.rta && previous?.rta?.outcome?.versionRTA!==1) || !this._inputEquivalent(dataInput,equivalentInput);
 			if (doReset) this._resetResults(dataInput.nodes.length);
 			else this._results = structuredClone(previous);
 			this._load(dataInput);
@@ -1398,7 +1427,17 @@ var SIM = {
 	},
 
 	_combineResultsWorker: function(resultsFrom,resultsTo) {
+		const compact=resultsFrom.times && resultsFrom.count+resultsTo.count>CONST.sampleCapTotal;
 		for (let key in resultsFrom) {
+			if(key==='times' && compact){
+				resultsTo.times=this.binTimes(resultsTo.times);
+				this._combineResultsWorker(this.binTimes(resultsFrom.times),resultsTo.times);
+				continue;
+			}
+			if(key==='versionRTA'){
+				if(resultsFrom[key]!==1 || resultsTo[key]!==1) throw Error('RTA version mismatch');
+				continue;
+			}
 			if (key.startsWith('samples')) {
 				// per-run sample lists: concatenate across workers
 				resultsTo[key] = (resultsTo[key] || []).concat(resultsFrom[key]);
