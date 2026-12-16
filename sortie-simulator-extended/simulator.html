@@ -2297,10 +2297,29 @@
 					<hr>
 					<input type="button" :value="$t('create_shared_link')" :disabled="shareURLLoading" @click="onclickShareURL"/>
 					<div class="note">{{ $i18n.locale === 'en' ? 'The regular share link is generated on this device.' : '通常の共有リンクはこの端末内で作成します。' }}</div>
-                    <details v-if="active && hosted && canShorten"><summary>TinyURL</summary>
-                        <label>{{ $i18n.locale === 'en' ? 'Personal Create TinyURL token (used once)' : '個人用の短縮権限トークン（今回のみ使用）' }} <input ref="tinyToken" type="password" autocomplete="off"></label>
-                        <button type="button" @click="shortenShareURL" :disabled="shareURLLoading">{{ $i18n.locale === 'en' ? 'Send shared link to TinyURL and shorten' : '共有リンクをTinyURLに送信して短縮' }}</button>
+                    <button v-if="hosted" type="button" :disabled="shareURLLoading" @click="prepareTinySite">{{ $i18n.locale==='en' ? 'Shorten with TinyURL' : '短縮URLを作成（TinyURL）' }}</button>
+                    <div v-if="tinySite && showShareURLManual">
+                        <div class="note">{{ $i18n.locale==='en' ? 'Paste the regular link on TinyURL. Anyone with the link can read your formation and battle settings.' : '通常URLをTinyURLに貼り付けて短縮してください。リンクを知る人は編成と戦闘設定を閲覧できます。' }}</div>
+                        <a href="https://tinyurl.com/" target="_blank" rel="noopener noreferrer">{{ $i18n.locale==='en' ? 'Open TinyURL ↗' : 'TinyURLを開く ↗' }}</a>
+                    </div>
+                    <details v-if="active && hosted && !isReplayImport">
+                        <summary style="cursor:pointer">{{ $i18n.locale==='en' ? 'TinyURL API (advanced)' : 'TinyURL API（上級者向け）' }}</summary>
+                        <div class="note">{{ $i18n.locale==='en' ? 'Sends the shared link to TinyURL. Browser access may be blocked by TinyURL.' : '共有URLをTinyURLへ送信します。サービス側の制限でブラウザから直接短縮できない場合があります。' }}</div>
+                        <label>{{ $i18n.locale==='en' ? 'One-time API token' : 'APIトークン（保存しません）' }}
+                            <input ref="tinyToken" type="password" autocomplete="off" :disabled="shareURLLoading" @keydown.enter.prevent="createTinyLink" style="max-width:100%">
+                        </label>
+                        <button type="button" :disabled="shareURLLoading" @click="createTinyLink">{{ $i18n.locale==='en' ? 'Shorten and copy' : '短縮してコピー' }}</button>
+                        <a href="https://tinyurl.com/app/dev" target="_blank" rel="noopener noreferrer">{{ $i18n.locale==='en' ? 'API settings' : 'API設定' }}</a>
+                        <div class="note">{{ $i18n.locale==='en' ? 'Without a token, create a regular link, copy and paste it into' : 'トークンなしの場合は通常リンクを作成・コピーして貼り付け' }}
+                            <a href="https://tinyurl.com/" target="_blank" rel="noopener noreferrer">TinyURL ↗</a>
+                        </div>
                     </details>
+                    <div role="status" v-if="tinyStatus">{{tinyStatus}}</div>
+                    <div v-if="hosted && showShareURLManual">
+                        <button type="button" :disabled="shareURLLoading" @click="copyShare">{{ $i18n.locale==='en' ? 'Copy' : 'コピー' }}</button>
+                        {{shareURL.length}}{{ $i18n.locale==='en' ? ' characters' : '文字' }}
+                        <button type="button" v-if="regularLink && shareURL!==regularLink" @click="shareURL=regularLink;showShareURLCopied=false;tinyStatus=''">{{ $i18n.locale==='en' ? 'Use regular link' : '通常URLに戻す' }}</button>
+                    </div>
 					<!-- <span v-show="$i18n.locale=='ja'">&nbsp;<a href="https://twitter.com/momemi_kc/status/1811049862663684576" target="_blank">(!)</a></span> -->
 					<!-- <span v-show="$i18n.locale!='ja'" style="color:darkorange">&nbsp;<span class="tooltip" :title="$t('create_shared_link_note')">(!)</span></span> -->
 					<span class="note">&nbsp;{{$t('share_includes_slots')}}</span>

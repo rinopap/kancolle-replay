@@ -3939,13 +3939,13 @@ var UI_BACKUP = Vue.createApp({
 		showShareURLManual: false,
 		shareURL: '',
 		hosted: SORTIE_RELEASE.hosted,
-		canShorten: false,
+		canShorten: false, regularLink:'', tinyStatus:'', tinySite:false,
 		
 		callback: null,
 	}),
 	methods: {
 		doOpen: function(callbackReplayImport) {
-			this.canShorten = false;
+			this.tinySite=false; this.canShorten = false; this.regularLink=this.tinyStatus=this.shareURL='';
 			if (this.$refs.tinyToken) this.$refs.tinyToken.value = '';
 			this.importGeneration++;
 			CONVERT.setSimBackupFile(null);
@@ -4061,11 +4061,28 @@ var UI_BACKUP = Vue.createApp({
 			window.location.reload();
 		},
 		
-		shortenShareURL: async function() {
-            if (!SORTIE_RELEASE.hosted || this.shareURLLoading || !this.canShorten) return;
-            const token = this.$refs.tinyToken.value.trim();
-            this.$refs.tinyToken.value = '';
-            if (!token) return;
+		async copyShare() {
+            this.showShareURLCopied = await this._copyText(this.shareURL);
+        },
+        prepareTinySite() {
+            if (!this.hosted || this.shareURLLoading) return;
+            this.onclickShareURL(null,true);
+        },
+        createTinyLink() {
+            if (!this.hosted || this.shareURLLoading) return;
+            const token=this.$refs.tinyToken.value.trim();
+            this.$refs.tinyToken.value='';
+            if (!token) {
+                this.tinyStatus=this.$i18n.locale==='en'?'Enter your TinyURL API token.':'TinyURLのAPIトークンを入力してください。';
+                this.$refs.tinyToken.focus();
+                return;
+            }
+            this.onclickShareURL(token);
+        },
+        shortenShareURL: async function(token) {
+            if (!this.hosted || !this.canShorten || !token) return;
+            const en=this.$i18n.locale==='en';
+            this.tinyStatus=en?'Shortening…':'短縮中…';
             this.shareURLLoading = true;
             this.showShareURLError = false;
             try {
@@ -4076,11 +4093,14 @@ var UI_BACKUP = Vue.createApp({
                 });
                 if (!response.ok) throw new Error();
                 const short = new URL((await response.json()).data.tiny_url);
-                if (short.origin !== 'https://tinyurl.com' || short.username || short.password) throw new Error();
+                if (short.origin !== 'https://tinyurl.com' || short.username || short.password || short.pathname==='/' || short.hash || short.search) throw new Error();
                 this.shareURL = short.href;
                 this.canShorten = false;
                 this.showShareURLCopied = await this._copyText(short.href);
+                this.tinyStatus=en?'Short link ready.':'短縮URLを作成しました。';
             } catch {
+                this.tinySite=true;
+                this.tinyStatus=en?'Shortening failed. The regular URL is available.':'短縮できませんでした。通常URLをそのまま使えます。';
                 this.showShareURLError = true;
             } finally {
                 this.showShareURLManual = true;
@@ -4150,13 +4170,18 @@ var UI_BACKUP = Vue.createApp({
 				this.shareURLLoading = false;
 			});
 		},
-		onclickShareURL: function() {
-			if (SORTIE_RELEASE.inspection) {
+		onclickShareURL: function(token,site=false) {
+            if (SORTIE_RELEASE.inspection) {
+                if(this.shareURLLoading)return;
+                const shorten=this.hosted && typeof token==='string' && token.length>0;
 				const message = this.$i18n.locale === 'en' ?
 					'Create a link that contains this formation and its battle settings? Anyone with the link can read them.' :
 					'編成と戦闘設定を含むリンクを作成しますか？ リンクを入手した人は内容を読み取れます。';
-				if (!window.confirm(message)) return;
-				this.shareURLLoading = true;
+				if (!shorten && !window.confirm(message)) return;
+                this.tinySite=site===true;
+                this.tinyStatus='';
+                this.canShorten=false;
+                this.shareURLLoading = true;
 				this.showShareURLCopied = this.showShareURLManual = this.showShareURLError = false;
 				const save = UI_MAIN.uiToSaveWithSlots(true);
 				delete save.memo;
@@ -4168,9 +4193,17 @@ var UI_BACKUP = Vue.createApp({
 						return;
 					}
 					this.canShorten = true;
-					this.shareURL = new URL('simulator.html',window.location.href).href +
+					this.regularLink = this.shareURL = new URL('simulator.html',window.location.href).href +
 						'#backup=' + COMMON.arrayBufferToBase64(bytes);
-					this.showShareURLManual = true;
+                    if(shorten)return this.shortenShareURL(token);
+                    if(this.tinySite){
+                        this.copyShare().then(()=>{
+                            if(!this.tinySite)return;
+                            const en=this.$i18n.locale==='en';
+                            this.tinyStatus=this.showShareURLCopied ? (en?'Regular link copied.':'通常URLをコピーしました。') : (en?'Copy the regular link below.':'下の通常URLをコピーしてください。');
+                        });
+                    }
+                    this.showShareURLManual = true;
 				});
 				return;
 			}
